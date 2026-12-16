@@ -3,7 +3,7 @@
 return [
     'mahasiswa' => [
         'title' => 'Mahasiswa', 'table' => 'mahasiswa', 'key' => 'id',
-        'prodi' => 'prodi_id', 'dikti' => 'kode_dikti', 'identity' => ['nim'],
+        'prodi' => 'prodi_id', 'dikti' => 'kode_dikti', 'identity' => ['nim'], 'excel' => true,
         'search' => ['nim', 'nama_mhs'], 'columns' => ['nim', 'nama_mhs', 'prodi_id', 'tamasuk', 'thnkurikulum'],
         'fields' => [
             'nim' => ['NIM', 'required|string|max:20'],
@@ -40,7 +40,7 @@ return [
     ],
     'matakuliah' => [
         'title' => 'Mata Kuliah', 'table' => 'mata_kuliah', 'key' => 'idmk',
-        'prodi' => 'kd_prodi', 'dikti' => 'kdpst_dikti', 'identity' => ['kd_prodi', 'kurikulum', 'kd_mk'],
+        'prodi' => 'kd_prodi', 'dikti' => 'kdpst_dikti', 'identity' => ['kd_prodi', 'kurikulum', 'kd_mk'], 'excel' => true,
         'timestamps' => ['tgl_insert', 'tgl_update'],
         'search' => ['kd_mk', 'nama_mk', 'kurikulum'], 'columns' => ['kd_mk', 'nama_mk', 'kd_prodi', 'kurikulum', 'sks', 'smt', 'aktif'],
         'fields' => [
@@ -84,7 +84,10 @@ return [
     ],
     'atribut-transkrip' => [
         'title' => 'Atribut Transkrip', 'table' => 'transkripatribut', 'key' => 'id',
-        'search' => ['thakad', 'noakre', 'nmdekan'], 'columns' => ['thakad', 'noakre', 'tglyudisium', 'nmdekan'],
+        'prodi' => 'prodi_id', 'identity' => ['prodi_id', 'thakad'], 'editable_prodi' => true,
+        'program_aliases' => ['31' => '30'],
+        'program_labels' => ['30' => 'S1 Ilmu Hukum — Reguler (30) dan Reguler Khusus (31)'],
+        'search' => ['thakad', 'noakre', 'nmdekan'], 'columns' => ['prodi_id', 'thakad', 'noakre', 'tglyudisium', 'nmdekan'],
         'fields' => [
             'thakad' => ['Periode akademik', 'required|exists:tahunakademik,id', 'tahunakademik:tahunakad'],
             'noakre' => ['Nomor akreditasi', 'nullable|string|max:128'],

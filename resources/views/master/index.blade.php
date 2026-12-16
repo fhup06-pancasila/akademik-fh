@@ -12,7 +12,7 @@
             @endif
         </div>
 
-        @if (isset($definition['prodi']))
+        @if ($definition['excel'] ?? false)
             <details class="card mb-3" @if ($errors->has('excel') || $errors->has('kurikulum') || $errors->has('prodi')) open @endif>
                 <summary class="card-header fw-semibold">Impor Excel</summary>
                 <div class="card-body">
@@ -76,8 +76,8 @@
                                 @foreach ($definition['columns'] as $column)
                                     @php($value = $row->{$column})
                                     <td>
-                                        @if ($column === ($definition['prodi'] ?? null) && $value !== null && $value !== '')
-                                            {{ $programs->get($value)?->label ?? $value }}
+                                        @if ($column === ($definition['prodi'] ?? null))
+                                            {{ $value !== null && $value !== '' ? ($programs->get($value)?->label ?? $value) : 'Belum dipetakan' }}
                                         @elseif (is_array($definition['fields'][$column][2] ?? null))
                                             {{ $definition['fields'][$column][2][$value] ?? '—' }}
                                         @else

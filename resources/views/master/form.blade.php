@@ -13,12 +13,12 @@
                     @if (isset($definition['prodi']))
                         <div class="col-md-6">
                             <label for="record-prodi" class="form-label">Program studi</label>
-                            @if ($row)
+                            @if ($row && ! $changeProgram)
                                 <input id="record-prodi" class="form-control" value="{{ $programs->get($row->{$definition['prodi']})?->label ?? ($row->{$definition['prodi']} ?: 'Belum dipetakan') }}" readonly>
                             @else
                                 <select id="record-prodi" name="prodi" class="form-select" required>
                                     <option value="">Pilih prodi</option>
-                                    @include('master.program-options', ['selected' => old('prodi')])
+                                    @include('master.program-options', ['selected' => old('prodi', $row?->{$definition['prodi']})])
                                 </select>
                             @endif
                         </div>

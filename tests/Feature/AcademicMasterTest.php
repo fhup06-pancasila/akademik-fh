@@ -77,6 +77,25 @@ class AcademicMasterTest extends TestCase
             $table->string('nourut')->nullable();
             $table->timestamps();
         });
+        Schema::create('tahunakademik', function (Blueprint $table) {
+            $table->string('id', 5)->primary();
+            $table->string('tahunakad');
+        });
+        Schema::create('transkripatribut', function (Blueprint $table) {
+            $table->id();
+            $table->string('thakad', 5)->nullable();
+            foreach (['noakre', 'tglsk', 'tglyudisium', 'skyudisium', 'status_skl', 'duedate_tglskl', 'nmdekan'] as $column) {
+                $table->string($column)->nullable();
+            }
+            $table->timestamps();
+        });
+        DB::table('tahunakademik')->insert([
+            ['id' => '20242', 'tahunakad' => '2024/2025'],
+            ['id' => '20251', 'tahunakad' => '2025/2026'],
+        ]);
+        DB::table('transkripatribut')->insert(['thakad' => '20242', 'noakre' => 'Atribut arsip']);
+        (require database_path('migrations/2026_12_16_000002_scope_transcript_attributes_by_program.php'))->up();
+
         DB::table('program_studi')->insert([
             ['id' => '30', 'nmprodi' => 'Prodi A', 'jenjang' => 'S1', 'kode_dikti' => '74201'],
             ['id' => '31', 'nmprodi' => 'Prodi B', 'jenjang' => 'S1', 'kode_dikti' => '74201'],
@@ -187,6 +206,46 @@ class AcademicMasterTest extends TestCase
         $this->put('/master/mahasiswa/1', ['nim' => '001', 'nama_mhs' => 'Nama diperbarui'])
             ->assertRedirect('/master/mahasiswa');
         $this->assertDatabaseHas('mahasiswa', ['id' => 1, 'nama_mhs' => 'Nama diperbarui', 'agama_id' => 2]);
+    }
+
+    public function test_law_classes_share_one_transcript_attribute_per_period(): void
+    {
+        $this->actingAs($this->academicUser('kabag'));
+        $path = '/master/atribut-transkrip';
+        $this->get($path)->assertOk()->assertSee('Belum dipetakan')->assertDontSee('Impor Excel');
+        $this->get($path.'/1/edit')->assertOk()->assertSee('name="prodi"', false);
+
+        $this->put($path.'/1', ['prodi' => '31', 'thakad' => '20242', 'noakre' => 'Atribut arsip'])
+            ->assertRedirect($path);
+        $this->assertDatabaseHas('transkripatribut', ['thakad' => '20242', 'prodi_id' => '30', 'noakre' => 'Atribut arsip']);
+
+        $this->post($path, ['prodi' => '30', 'thakad' => '20251', 'noakre' => 'SK Ilmu Hukum'])->assertRedirect($path);
+        $this->post($path, ['prodi' => '31', 'thakad' => '20251', 'noakre' => 'Data duplikat'])->assertSessionHasErrors('thakad');
+        $this->get($path.'?prodi=30')->assertOk()->assertSee('SK Ilmu Hukum');
+        $this->get($path.'?prodi=31')->assertOk()->assertSee('SK Ilmu Hukum');
+        $this->get($path.'/template')->assertNotFound();
+        $this->assertDatabaseCount('transkripatribut', 2);
+    }
+
+    public function test_reguler_khusus_staff_can_edit_shared_transcript_attributes_only(): void
+    {
+        DB::table('program_studi')->insert(['id' => '32', 'nmprodi' => 'Prodi Lain', 'jenjang' => 'S2', 'kode_dikti' => null]);
+        DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '31']);
+        DB::table('transkripatribut')->insert([
+            ['prodi_id' => '30', 'thakad' => '20251', 'noakre' => 'SK Ilmu Hukum'],
+            ['prodi_id' => '32', 'thakad' => '20251', 'noakre' => 'SK Prodi Lain'],
+        ]);
+        $this->actingAs($this->academicUser('staff'));
+        $path = '/master/atribut-transkrip';
+
+        $this->get($path)->assertOk()->assertSee('SK Ilmu Hukum')->assertDontSee('SK Prodi Lain')->assertDontSee('Atribut arsip');
+        $this->get($path.'?prodi=32')->assertForbidden();
+        $this->get($path.'/3/edit')->assertNotFound();
+        $this->post($path, ['prodi' => '32', 'thakad' => '20242'])->assertSessionHasErrors('prodi');
+        $this->put($path.'/2', ['prodi' => '32', 'thakad' => '20251', 'noakre' => 'SK terbaru'])->assertRedirect($path);
+        $this->assertDatabaseHas('transkripatribut', ['id' => 2, 'prodi_id' => '30', 'noakre' => 'SK terbaru']);
+
+        $this->get('/master/mahasiswa')->assertOk()->assertSee('Mahasiswa Prodi B')->assertDontSee('Mahasiswa Prodi A');
     }
 
     private function academicUser(string $role): User

@@ -35,6 +35,7 @@ class AcademicMasterController extends Controller
             });
         }
         if (isset($definition['prodi'], $filters['prodi'])) {
+            $filters['prodi'] = $definition['program_aliases'][$filters['prodi']] ?? $filters['prodi'];
             abort_unless($programs->has($filters['prodi']), 403);
             $query->where($definition['prodi'], $filters['prodi']);
         }
@@ -57,7 +58,9 @@ class AcademicMasterController extends Controller
         [$definition, $programs, $kabag] = $this->context($request, $master, true);
         $row = $this->record($definition, $programs, $kabag, $record);
 
-        return $this->form($master, $definition, $programs, $row);
+        $changeProgram = $kabag && ($definition['editable_prodi'] ?? false);
+
+        return $this->form($master, $definition, $programs, $row, $changeProgram);
     }
 
     public function store(Request $request, string $master): RedirectResponse
@@ -79,8 +82,12 @@ class AcademicMasterController extends Controller
         [$definition, $programs, $kabag] = $this->context($request, $master, true);
         $data = $request->validate($this->rules($definition, true));
 
-        DB::transaction(function () use ($definition, $programs, $kabag, $record, $data) {
+        $program = $request->input('prodi');
+        DB::transaction(function () use ($definition, $programs, $kabag, $record, $data, $program) {
             $row = $this->record($definition, $programs, $kabag, $record, true);
+            if ($kabag && ($definition['editable_prodi'] ?? false)) {
+                $data += $this->programData($definition, $programs, $program ?? $row->{$definition['prodi']});
+            }
             $merged = $data + (array) $row;
             $identity = $definition['identity'] ?? [];
             if (array_intersect_key($merged, array_flip($identity)) != array_intersect_key((array) $row, array_flip($identity))) {
@@ -98,7 +105,7 @@ class AcademicMasterController extends Controller
     public function template(Request $request, string $master): BinaryFileResponse
     {
         [$definition] = $this->context($request, $master, true);
-        abort_unless(isset($definition['prodi']), 404);
+        abort_unless($definition['excel'] ?? false, 404);
 
         return $this->workbook->template($this->excelColumns($master, $definition), $master);
     }
@@ -106,7 +113,7 @@ class AcademicMasterController extends Controller
     public function import(Request $request, string $master): RedirectResponse
     {
         [$definition, $programs] = $this->context($request, $master, true);
-        abort_unless(isset($definition['prodi']), 404);
+        abort_unless($definition['excel'] ?? false, 404);
 
         $rules = ['excel' => ['required', 'file', 'extensions:xlsx', 'max:5120']];
         if ($master === 'matakuliah') {
@@ -156,6 +163,22 @@ class AcademicMasterController extends Controller
             abort_if($write && ! isset($definition['prodi']), 403);
         }
 
+        if ($master === 'atribut-transkrip') {
+            $programs = $programs->keyBy(fn ($program) => $definition['program_aliases'][$program->id] ?? $program->id)
+                ->map(function ($program, $code) use ($definition) {
+                    return (object) [
+                        'id' => (string) $code,
+                        'label' => $definition['program_labels'][$code] ?? $program->label,
+                    ];
+                })->sortKeys();
+
+            abort_unless(
+                DB::connection()->getSchemaBuilder()->hasColumn('transkripatribut', 'prodi_id'),
+                503,
+                'Pengaturan atribut transkrip per prodi belum siap. Hubungi administrator Akademik FHUP.'
+            );
+        }
+
         if ($master === 'mahasiswa' && ! DB::connection()->getSchemaBuilder()->hasTable('agama')) {
             unset($definition['fields']['agama_id']);
         }
@@ -183,7 +206,7 @@ class AcademicMasterController extends Controller
         return $query->first() ?? abort(404);
     }
 
-    private function form(string $master, array $definition, Collection $programs, ?object $row = null): View
+    private function form(string $master, array $definition, Collection $programs, ?object $row = null, bool $changeProgram = false): View
     {
         $lookups = [];
         foreach ($definition['fields'] as $field => $details) {
@@ -194,7 +217,7 @@ class AcademicMasterController extends Controller
             }
         }
 
-        return view('master.form', compact('master', 'definition', 'programs', 'row', 'lookups'));
+        return view('master.form', compact('master', 'definition', 'programs', 'row', 'lookups', 'changeProgram'));
     }
 
     private function rules(array $definition, bool $editing = false): array
@@ -210,14 +233,17 @@ class AcademicMasterController extends Controller
 
     private function programData(array $definition, Collection $programs, mixed $program): array
     {
+        if (is_string($program)) {
+            $program = $definition['program_aliases'][$program] ?? $program;
+        }
+
         $validated = Validator::make(['prodi' => $program], [
             'prodi' => ['required', 'string', Rule::in($programs->keys()->map(fn ($key) => (string) $key)->all())],
         ])->validate();
         $code = $validated['prodi'];
         $data = [$definition['prodi'] => $code];
-        $dikti = $programs->get($code)->kode_dikti;
-        if ($dikti) {
-            $data[$definition['dikti']] = $dikti;
+        if (isset($definition['dikti']) && $programs->get($code)->kode_dikti) {
+            $data[$definition['dikti']] = $programs->get($code)->kode_dikti;
         }
 
         return $data;
