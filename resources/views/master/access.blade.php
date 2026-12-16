@@ -3,7 +3,6 @@
 
 @section('content')
     <div class="container-fluid py-4">
-        @include('master.nav')
         @include('master.alerts')
         <h1 class="h3">Akses Prodi</h1>
         <p>Pilih prodi yang boleh dikelola tiap akun. Akun tanpa penugasan prodi belum dapat membuka master data.</p>

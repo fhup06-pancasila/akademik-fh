@@ -3,7 +3,6 @@
 
 @section('content')
     <div class="container-fluid py-4">
-        @include('master.nav')
         @include('master.alerts')
 
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">

@@ -3,7 +3,6 @@
 
 @section('content')
     <div class="container-fluid py-4">
-        @include('master.nav')
         @include('master.alerts')
         <div class="card">
             <div class="card-header"><h1 class="h4 mb-0">{{ $row ? 'Edit' : 'Tambah' }} {{ $definition['title'] }}</h1></div>
