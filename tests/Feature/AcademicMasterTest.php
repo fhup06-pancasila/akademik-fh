@@ -48,7 +48,16 @@ class AcademicMasterTest extends TestCase
             $table->string('kode_dikti')->nullable();
             $table->string('tamasuk')->nullable();
             $table->string('thnkurikulum')->nullable();
+            $table->unsignedTinyInteger('agama_id')->nullable();
+            foreach (['jnskel', 'tmplahir', 'tgllahir', 'nisn', 'email', 'ktp', 'hp', 'jalur_pendaftaran',
+                'jnspendaftaran', 'kelas_prodi', 'dosenpa', 'peminatan_id', 'nama_ayah', 'nama_ibu', 'alamat'] as $column) {
+                $table->string($column)->nullable();
+            }
             $table->timestamps();
+        });
+        Schema::create('peminatan', function (Blueprint $table) {
+            $table->id();
+            $table->string('nama_peminatan');
         });
         Schema::create('mata_kuliah', function (Blueprint $table) {
             $table->id('idmk');
@@ -163,6 +172,21 @@ class AcademicMasterTest extends TestCase
 
         $this->actingAs($this->academicUser('staff'));
         $this->get('/master/mahasiswa')->assertServiceUnavailable();
+    }
+
+    public function test_student_forms_work_without_the_optional_religion_reference(): void
+    {
+        DB::table('mahasiswa')->where('id', 1)->update(['agama_id' => 2]);
+        $this->actingAs($this->academicUser('kabag'));
+
+        $this->get('/master/mahasiswa/tambah')->assertOk()
+            ->assertSee('30 · S1 Ilmu Hukum — Reguler')
+            ->assertSee('31 · S1 Ilmu Hukum — Reguler Khusus')
+            ->assertDontSee('name="agama_id"', false);
+        $this->get('/master/mahasiswa/1/edit')->assertOk();
+        $this->put('/master/mahasiswa/1', ['nim' => '001', 'nama_mhs' => 'Nama diperbarui'])
+            ->assertRedirect('/master/mahasiswa');
+        $this->assertDatabaseHas('mahasiswa', ['id' => 1, 'nama_mhs' => 'Nama diperbarui', 'agama_id' => 2]);
     }
 
     private function academicUser(string $role): User

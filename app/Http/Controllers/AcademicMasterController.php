@@ -156,6 +156,10 @@ class AcademicMasterController extends Controller
             abort_if($write && ! isset($definition['prodi']), 403);
         }
 
+        if ($master === 'mahasiswa' && ! DB::connection()->getSchemaBuilder()->hasTable('agama')) {
+            unset($definition['fields']['agama_id']);
+        }
+
         return [$definition, $programs, $kabag];
     }
 
