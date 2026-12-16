@@ -10,10 +10,17 @@ COPY vite.config.js ./
 RUN npm run build
 
 
-FROM composer:2 AS vendor
+FROM serversideup/php:8.3-fpm-nginx AS php-base
+
+USER root
+RUN install-php-extensions pdo_mysql intl zip dom xmlreader
+
+
+FROM php-base AS vendor
 
 WORKDIR /app
 
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY composer.json composer.lock ./
 RUN composer install \
     --no-dev \
@@ -24,11 +31,7 @@ RUN composer install \
     --prefer-dist
 
 
-FROM serversideup/php:8.3-fpm-nginx
-
-USER root
-
-RUN install-php-extensions pdo_mysql intl
+FROM php-base
 
 WORKDIR /var/www/html
 
@@ -48,4 +51,3 @@ RUN mkdir -p \
 USER www-data
 
 EXPOSE 8080
-

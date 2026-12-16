@@ -31,6 +31,7 @@
                     <div class="position-relative"><input type="search" class="form-control" placeholder="Cari mahasiswa, mata kuliah..." aria-label="Pencarian"><i class="bi bi-search position-absolute top-50 end-0 translate-middle-y me-3"></i></div>
                 </div>
                 <div class="navbar-nav flex-row align-items-center">
+                    <a class="btn btn-outline-primary me-2" href="{{ route('master.index', 'mahasiswa') }}">Master Data</a>
                     <button class="btn btn-outline-secondary me-2" type="button" data-theme-toggle title="Ganti tema"><i class="bi bi-moon-stars"></i></button>
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary d-flex align-items-center" data-bs-toggle="dropdown"><span class="avatar-initial me-2" style="width:26px;height:26px;font-size:.7rem">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><span class="d-none d-md-inline">{{ auth()->user()->name }}</span><i class="bi bi-chevron-down ms-2"></i></button>

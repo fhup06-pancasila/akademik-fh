@@ -1,0 +1,179 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
+use Tests\TestCase;
+
+class AcademicMasterTest extends TestCase
+{
+    private array $files = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'database.default' => 'sqlite',
+            'database.connections.sqlite.database' => ':memory:',
+            'database.connections.hris' => ['driver' => 'sqlite', 'database' => ':memory:'],
+        ]);
+
+        (require database_path('migrations/2026_12_16_000001_create_akademik_akses_prodi_table.php'))->up();
+        Schema::connection('hris')->create('users', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('email');
+            $table->string('status_aktif');
+            $table->boolean('can_access_akademik');
+            $table->string('akademik_role');
+        });
+        Schema::create('program_studi', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('nmprodi');
+            $table->string('jenjang');
+            $table->string('kode_dikti')->nullable();
+        });
+        Schema::create('mahasiswa', function (Blueprint $table) {
+            $table->id();
+            $table->string('nim');
+            $table->string('nama_mhs');
+            $table->string('prodi_id');
+            $table->string('kode_dikti')->nullable();
+            $table->string('tamasuk')->nullable();
+            $table->string('thnkurikulum')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('mata_kuliah', function (Blueprint $table) {
+            $table->id('idmk');
+            $table->string('kd_prodi');
+            $table->string('kdpst_dikti')->nullable();
+            $table->string('kd_mk');
+            $table->string('nama_mk');
+            $table->unsignedInteger('sks');
+            $table->string('kurikulum');
+            $table->dateTime('tgl_insert')->nullable();
+            $table->dateTime('tgl_update')->nullable();
+        });
+        Schema::create('jenis_mk', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('nmjenis_mk');
+            $table->string('coursetypename')->nullable();
+            $table->string('nourut')->nullable();
+            $table->timestamps();
+        });
+        DB::table('program_studi')->insert([
+            ['id' => '30', 'nmprodi' => 'Prodi A', 'jenjang' => 'S1', 'kode_dikti' => '74201'],
+            ['id' => '31', 'nmprodi' => 'Prodi B', 'jenjang' => 'S1', 'kode_dikti' => '74201'],
+        ]);
+        DB::table('mahasiswa')->insert([
+            ['nim' => '001', 'nama_mhs' => 'Mahasiswa Prodi A', 'prodi_id' => '30'],
+            ['nim' => '002', 'nama_mhs' => 'Mahasiswa Prodi B', 'prodi_id' => '31'],
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->files as $path) {
+            unlink($path);
+        }
+
+        parent::tearDown();
+    }
+
+    public function test_staff_scope_applies_to_list_direct_updates_and_imports(): void
+    {
+        $this->actingAs($this->academicUser('staff'));
+        $this->get('/master/mahasiswa')->assertForbidden();
+        DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '30']);
+
+        $this->get('/master/mahasiswa')->assertOk()->assertSee('Mahasiswa Prodi A')->assertDontSee('Mahasiswa Prodi B');
+        $this->get('/master/mahasiswa?prodi=31')->assertForbidden();
+        $this->get('/master/mahasiswa/2/edit')->assertNotFound();
+        $this->put('/master/mahasiswa/2', ['nim' => '002', 'nama_mhs' => 'Diubah'])->assertNotFound();
+        $this->post('/master/mahasiswa', ['prodi' => '31', 'nim' => '003', 'nama_mhs' => 'Di luar prodi'])
+            ->assertSessionHasErrors('prodi');
+        $this->post('/master/mahasiswa/impor', [
+            'prodi' => '31', 'excel' => $this->excel([['nim', 'nama_mhs'], ['003', 'Di luar prodi']]),
+        ])->assertSessionHasErrors('prodi');
+        $this->post('/master/jenis-matakuliah', ['id' => 'C', 'nmjenis_mk' => 'Peminatan'])->assertForbidden();
+        $this->get('/akses-prodi')->assertForbidden();
+        $this->assertDatabaseCount('mahasiswa', 2);
+    }
+
+    public function test_kabag_sees_all_programs_and_can_write_shared_references(): void
+    {
+        $this->actingAs($this->academicUser('kabag'));
+        $this->get('/master/mahasiswa')->assertOk()->assertSee('Mahasiswa Prodi A')->assertSee('Mahasiswa Prodi B');
+        $this->post('/master/jenis-matakuliah', ['id' => 'A', 'nmjenis_mk' => 'Wajib'])->assertRedirect('/master/jenis-matakuliah');
+        $this->assertDatabaseHas('jenis_mk', ['id' => 'A', 'nmjenis_mk' => 'Wajib']);
+    }
+
+    public function test_kabag_can_assign_and_revoke_an_active_staff_members_programs(): void
+    {
+        DB::connection('hris')->table('users')->insert([
+            'id' => 2, 'name' => 'Staff Prodi', 'email' => 'staff@example.test',
+            'status_aktif' => 'aktif', 'can_access_akademik' => true, 'akademik_role' => 'staff',
+        ]);
+        $this->actingAs($this->academicUser('kabag'));
+        $this->get('/akses-prodi')->assertOk()->assertSee('Staff Prodi');
+        $this->put('/akses-prodi/2', ['prodi' => ['30', '31']])->assertRedirect();
+        $this->assertDatabaseHas('akademik_akses_prodi', ['user_id' => 2, 'prodi_id' => '31']);
+        $this->put('/akses-prodi/2', ['prodi' => ['30']])->assertRedirect();
+        $this->assertDatabaseMissing('akademik_akses_prodi', ['user_id' => 2, 'prodi_id' => '31']);
+    }
+
+    public function test_workbooks_insert_atomically_and_keep_older_curricula(): void
+    {
+        $this->actingAs($this->academicUser('kabag'));
+        $download = $this->get('/master/mahasiswa/template')->assertOk()->assertDownload('template-mahasiswa.xlsx');
+        $this->files[] = $download->baseResponse->getFile()->getPathname();
+        $this->post('/master/mahasiswa/impor', [
+            'prodi' => '30', 'excel' => $this->excel([['nim', 'nama_mhs'], ['0003', 'Data baru'], ['001', 'Duplikat']]),
+        ])->assertSessionHasErrors('excel');
+        $this->assertDatabaseMissing('mahasiswa', ['nim' => '0003']);
+        $this->post('/master/mahasiswa/impor', [
+            'prodi' => '30', 'excel' => $this->excel([['nim', 'nama_mhs'], ['0003', 'Data baru']]),
+        ])->assertRedirect('/master/mahasiswa')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('mahasiswa', ['nim' => '0003', 'prodi_id' => '30']);
+
+        DB::table('mata_kuliah')->insert(['kd_prodi' => '30', 'kurikulum' => '2022', 'kd_mk' => 'H101', 'nama_mk' => 'Kurikulum lama', 'sks' => 2]);
+        $this->post('/master/matakuliah/impor', [
+            'prodi' => '30', 'kurikulum' => '2026', 'excel' => $this->excel([['kd_mk', 'nama_mk', 'sks'], ['H101', 'Kurikulum baru', 3]]),
+        ])->assertRedirect('/master/matakuliah')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('mata_kuliah', ['kd_mk' => 'H101', 'kurikulum' => '2022', 'sks' => 2]);
+        $this->assertDatabaseHas('mata_kuliah', ['kd_mk' => 'H101', 'kurikulum' => '2026', 'sks' => 3]);
+    }
+
+    private function academicUser(string $role): User
+    {
+        return (new User)->forceFill([
+            'id' => 1,
+            'name' => 'Akun Uji',
+            'email' => 'uji@example.test',
+            'status_aktif' => 'aktif',
+            'can_access_akademik' => true,
+            'akademik_role' => $role,
+        ]);
+    }
+
+    private function excel(array $rows): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'master-test-');
+        $this->files[] = $path;
+        $writer = new Writer;
+        $writer->openToFile($path);
+        foreach ($rows as $cells) {
+            $writer->addRow(Row::fromValues($cells));
+        }
+        $writer->close();
+
+        return new UploadedFile($path, 'master.xlsx', null, null, true);
+    }
+}
