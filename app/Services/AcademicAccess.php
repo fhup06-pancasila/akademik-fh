@@ -25,8 +25,19 @@ class AcademicAccess
         return $user->akademik_role === 'kabag';
     }
 
+    public function ensureAssignmentsReady(): void
+    {
+        abort_unless(
+            DB::connection()->getSchemaBuilder()->hasTable('akademik_akses_prodi'),
+            503,
+            'Pengaturan akses prodi belum siap. Hubungi administrator Akademik FHUP.'
+        );
+    }
+
     public function assignedPrograms(User $user): Collection
     {
+        $this->ensureAssignmentsReady();
+
         return DB::table('akademik_akses_prodi')->where('user_id', $user->getKey())->pluck('prodi_id');
     }
 
@@ -52,6 +63,17 @@ class AcademicAccess
             $programs->put($code, $program);
         }
 
-        return $programs->sortKeys();
+        return $programs->sortKeys()->map(function (object $program): object {
+            $program->label = match ((string) $program->id) {
+                '30' => '30 · S1 Ilmu Hukum — Reguler',
+                '31' => '31 · S1 Ilmu Hukum — Reguler Khusus',
+                default => implode(' · ', array_filter([
+                    (string) $program->id,
+                    trim(($program->jenjang ?? '').' '.($program->nmprodi ?? '')),
+                ], fn (string $part): bool => $part !== '')),
+            };
+
+            return $program;
+        });
     }
 }

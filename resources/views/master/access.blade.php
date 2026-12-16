@@ -21,7 +21,7 @@
                                 @foreach ($programs as $program)
                                     <label class="form-check">
                                         <input class="form-check-input" type="checkbox" name="prodi[]" value="{{ $program->id }}" @checked(in_array($program->id, $assigned, true))>
-                                        <span class="form-check-label">{{ $program->id }}{{ $program->nmprodi ? ' · '.$program->nmprodi : '' }}{{ $program->jenjang ? ' · '.$program->jenjang : '' }}</span>
+                                        <span class="form-check-label">{{ $program->label }}</span>
                                     </label>
                                 @endforeach
                             </fieldset>

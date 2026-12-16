@@ -122,7 +122,9 @@ class AcademicMasterTest extends TestCase
             'status_aktif' => 'aktif', 'can_access_akademik' => true, 'akademik_role' => 'staff',
         ]);
         $this->actingAs($this->academicUser('kabag'));
-        $this->get('/akses-prodi')->assertOk()->assertSee('Staff Prodi');
+        $this->get('/akses-prodi')->assertOk()->assertSee('Staff Prodi')
+            ->assertSee('30 · S1 Ilmu Hukum — Reguler')
+            ->assertSee('31 · S1 Ilmu Hukum — Reguler Khusus');
         $this->put('/akses-prodi/2', ['prodi' => ['30', '31']])->assertRedirect();
         $this->assertDatabaseHas('akademik_akses_prodi', ['user_id' => 2, 'prodi_id' => '31']);
         $this->put('/akses-prodi/2', ['prodi' => ['30']])->assertRedirect();
@@ -149,6 +151,18 @@ class AcademicMasterTest extends TestCase
         ])->assertRedirect('/master/matakuliah')->assertSessionHasNoErrors();
         $this->assertDatabaseHas('mata_kuliah', ['kd_mk' => 'H101', 'kurikulum' => '2022', 'sks' => 2]);
         $this->assertDatabaseHas('mata_kuliah', ['kd_mk' => 'H101', 'kurikulum' => '2026', 'sks' => 3]);
+    }
+
+    public function test_missing_assignments_table_returns_service_unavailable_and_denies_access(): void
+    {
+        Schema::drop('akademik_akses_prodi');
+
+        $this->actingAs($this->academicUser('kabag'));
+        $this->get('/akses-prodi')->assertServiceUnavailable();
+        $this->put('/akses-prodi/2', ['prodi' => ['30']])->assertServiceUnavailable();
+
+        $this->actingAs($this->academicUser('staff'));
+        $this->get('/master/mahasiswa')->assertServiceUnavailable();
     }
 
     private function academicUser(string $role): User

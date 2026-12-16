@@ -77,7 +77,7 @@
                                     @php($value = $row->{$column})
                                     <td>
                                         @if ($column === ($definition['prodi'] ?? null) && $value !== null && $value !== '')
-                                            {{ $value }}{{ $programs->get($value)?->nmprodi ? ' · '.$programs->get($value)->nmprodi : '' }}
+                                            {{ $programs->get($value)?->label ?? $value }}
                                         @elseif (is_array($definition['fields'][$column][2] ?? null))
                                             {{ $definition['fields'][$column][2][$value] ?? '—' }}
                                         @else

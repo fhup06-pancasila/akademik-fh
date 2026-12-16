@@ -15,6 +15,7 @@ class ProgramAccessController extends Controller
     public function index(Request $request, AcademicAccess $access): View
     {
         abort_unless($access->isKabag($request->user()), 403);
+        $access->ensureAssignmentsReady();
 
         $staff = User::where('status_aktif', 'aktif')->where('can_access_akademik', true)
             ->whereIn('akademik_role', ['staff', 'kasubag'])->orderBy('name')->paginate(12);
@@ -27,6 +28,7 @@ class ProgramAccessController extends Controller
     public function update(Request $request, AcademicAccess $access, string $userId): RedirectResponse
     {
         abort_unless($access->isKabag($request->user()), 403);
+        $access->ensureAssignmentsReady();
 
         $user = User::where('status_aktif', 'aktif')->where('can_access_akademik', true)
             ->whereIn('akademik_role', ['staff', 'kasubag'])->findOrFail($userId);
