@@ -119,7 +119,7 @@ return [
         'identity' => ['kode_dikti', 'kurikulum', 'nama_peminatan'],
         'search' => ['nama_peminatan', 'english_peminatan', 'kurikulum', 'kode_dikti'],
         'columns' => ['id', 'nama_peminatan', 'english_peminatan', 'kurikulum', 'kode_dikti'],
-        'column_labels' => ['id' => 'ID', 'kode_dikti' => 'Program studi (DIKTI)'],
+        'column_labels' => ['id' => 'ID', 'kode_dikti' => 'Program studi'],
         'fields' => [
             'nama_peminatan' => ['Nama peminatan', 'required|string|max:30'],
             'english_peminatan' => ['Nama dalam bahasa Inggris', 'nullable|string|max:30'],

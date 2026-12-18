@@ -79,7 +79,7 @@ class KhsTest extends TestCase
         (require database_path('migrations/2026_12_18_000005_create_khs_log_table.php'))->up();
         $this->post('/khs/2', $this->grade)->assertRedirect();
         $version = $this->version();
-        $this->get('/khs/2?edit=1')->assertOk()->assertSee('IPS 3,67')->assertSee($version);
+        $this->get('/khs/2?edit=1')->assertOk()->assertSee('IPS 3,67')->assertDontSee('(31)')->assertSee($version);
         $this->put('/khs/2/1', ['version' => $version, 'n_huruf' => 'D'] + $this->grade)->assertRedirect();
         $this->put('/khs/2/1', ['version' => $version] + $this->grade)->assertSessionHasErrors('version');
         $this->get('/khs/analisis?mk=H01')->assertOk()->assertSee('Mahasiswa B')->assertSee('0,0%');
@@ -110,7 +110,7 @@ class KhsTest extends TestCase
         DB::table('khs')->insert(['n_huruf' => 'E', 'nbobot' => 0] + $row);
         DB::table('khs')->insert(['kd_mk' => 'HUK10100', 'nama_mk' => 'Dikecualikan'] + $row);
         DB::table('khs')->insert(['prodi_id' => '30', 'nim' => '0001', 'n_huruf' => 'D', 'nbobot' => 1] + $row);
-        $this->get('/khs/analisis?mk=H01')->assertOk()->assertSee('100,0%')->assertDontSee('Dikecualikan')->assertDontSee('Mahasiswa A');
+        $this->get('/khs/analisis?mk=H01')->assertOk()->assertSee('100,0%')->assertSee('<td>S1 Hukum — Reguler</td>', false)->assertDontSee('<td>31</td>', false)->assertDontSee('Dikecualikan')->assertDontSee('Mahasiswa A');
         auth()->user()->akademik_role = 'kabag';
         $this->get('/khs/analisis?mk=H01')->assertOk()->assertSee('50,0%')->assertSee('Mahasiswa A');
     }

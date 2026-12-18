@@ -2,7 +2,7 @@
     <section class="card mb-3">
     <h2 class="card-header">Tambah nilai</h2>
     @if($courses->isEmpty())
-        <p class="card-body mb-0">Mata kuliah belum tersedia. Periksa kode DIKTI prodi dan kurikulum mahasiswa pada Master Data.</p>
+        <p class="card-body mb-0">Mata kuliah belum tersedia. Periksa program studi dan kurikulum mahasiswa pada Master Data.</p>
     @else
         <form method="post" class="card-body row g-3" action="{{ route('khs.store',$student->id) }}">
             @csrf

@@ -55,7 +55,7 @@ class AcademicAccess
                 'RK', 'REGULER KHUSUS' => 'Reguler Khusus',
                 default => $class,
             };
-            $program->label = $program->id.($program->name !== '' ? ' · '.$program->name : '').' — '.$program->class_label;
+            $program->label = ($program->name ?: 'Program studi').' — '.$program->class_label;
 
             return $program;
         })->keyBy('id');
@@ -71,7 +71,7 @@ class AcademicAccess
             $program = clone $members->first();
             $program->legacy_id = $program->id;
             $program->id = (string) $code;
-            $program->label = $program->id.($program->name !== '' ? ' · '.$program->name : '');
+            $program->label = $program->name ?: 'Program studi';
 
             return $program;
         })->sortKeys();
@@ -88,7 +88,7 @@ class AcademicAccess
         $choices = $groupedPrograms->only($allowedGroups->all())->map(function (Collection $members, $code) use ($programs) {
             $program = clone $programs->get($code);
             if ($members->count() > 1) {
-                $classes = $members->map(fn ($member) => $member->class_label.' ('.$member->id.')');
+                $classes = $members->pluck('class_label')->unique();
                 $program->label = $program->name.' — '.$classes->implode(' dan ');
             }
 

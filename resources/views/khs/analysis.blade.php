@@ -24,7 +24,7 @@
                     @forelse($detail as $item)
                         <tr><td>{{ $item->nim }}</td>
                             <td><a href="{{ route('khs.show',['student'=>$item->id,'periode'=>$period]) }}">{{ $item->nama_mhs }}</a></td>
-                            <td>{{ $item->prodi_id }}</td><td>{{ $item->bobot }}</td><td>{{ $item->bobot > 1 ? 'Lulus' : 'Tidak lulus' }}</td>
+                            <td>{{ $programs->get($item->prodi_id)->label }}</td><td>{{ $item->bobot }}</td><td>{{ $item->bobot > 1 ? 'Lulus' : 'Tidak lulus' }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="5">Tidak ada nilai yang sesuai.</td></tr>

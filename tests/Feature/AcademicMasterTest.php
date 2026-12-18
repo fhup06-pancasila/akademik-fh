@@ -177,7 +177,7 @@ class AcademicMasterTest extends TestCase
         $this->actingAs($this->academicUser('staff'));
         DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '31']);
         $this->get('/master/dosen?prodi=30')->assertOk()->assertSee('Dosen contoh')->assertDontSee('Dosen luar');
-        $this->get('/master/dosen/1/edit')->assertOk()->assertSee('74201');
+        $this->get('/master/dosen/1/edit')->assertOk()->assertSee('value="S1 Ilmu Hukum"', false);
         $this->get('/master/dosen/2/edit')->assertNotFound();
         $this->put('/master/dosen/2', $data)->assertNotFound();
         $this->post('/master/dosen', ['prodi' => '74201'] + $data)->assertSessionHasErrors('nidn');
@@ -234,8 +234,8 @@ class AcademicMasterTest extends TestCase
         ]);
         $this->actingAs($this->academicUser('kabag'));
         $this->get('/akses-prodi')->assertOk()->assertSee('Staff Prodi')
-            ->assertSee('30 · S1 Ilmu Hukum — Reguler')
-            ->assertSee('31 · S1 Ilmu Hukum — Reguler Khusus');
+            ->assertSee('S1 Ilmu Hukum — Reguler')->assertDontSee('30 · S1')
+            ->assertSee('S1 Ilmu Hukum — Reguler Khusus')->assertDontSee('31 · S1');
         DB::table('mahasiswa')->insert(['nim' => '0099', 'nama_mhs' => 'Data lama', 'prodi_id' => '99']);
         $this->get('/akses-prodi')->assertOk()->assertDontSee('value="99"', false);
         $this->put('/akses-prodi/2', ['prodi' => ['99']])->assertSessionHasErrors('prodi.0');
@@ -285,8 +285,8 @@ class AcademicMasterTest extends TestCase
         $this->actingAs($this->academicUser('kabag'));
 
         $this->get('/master/mahasiswa/tambah')->assertOk()
-            ->assertSee('30 · S1 Ilmu Hukum — Reguler')
-            ->assertSee('31 · S1 Ilmu Hukum — Reguler Khusus')
+            ->assertSee('S1 Ilmu Hukum — Reguler')->assertDontSee('30 · S1')
+            ->assertSee('S1 Ilmu Hukum — Reguler Khusus')->assertDontSee('31 · S1')
             ->assertDontSee('name="agama_id"', false);
         $this->get('/master/mahasiswa/1/edit')->assertOk();
         $this->put('/master/mahasiswa/1', ['nim' => '001', 'nama_mhs' => 'Nama diperbarui'])
@@ -342,10 +342,10 @@ class AcademicMasterTest extends TestCase
         DB::table('mahasiswa')->where('id', 1)->update(['kode_dikti' => 'LAMA']);
         $this->actingAs($this->academicUser('kabag'));
 
-        $this->get('/master/mahasiswa')->assertOk()->assertSee('99 · Prodi tidak terdaftar');
+        $this->get('/master/mahasiswa')->assertOk()->assertSee('Prodi tidak terdaftar')->assertDontSee('99 · Prodi');
         $this->get('/master/mahasiswa?prodi=99')->assertForbidden();
         $this->get('/master/mahasiswa/tambah')->assertOk()
-            ->assertSee('40 · Magister Prodi Referensi — Eksekutif')
+            ->assertSee('Magister Prodi Referensi — Eksekutif')
             ->assertDontSee('value="99"', false)->assertDontSee('value="98"', false);
         $this->post('/master/mahasiswa', ['prodi' => '99', 'nim' => '0100', 'nama_mhs' => 'Tidak sah'])->assertSessionHasErrors('prodi');
         $this->post('/master/matakuliah/impor', [
@@ -369,7 +369,7 @@ class AcademicMasterTest extends TestCase
         $this->actingAs($this->academicUser('kabag'));
 
         $this->get('/master/atribut-transkrip/tambah')->assertOk()
-            ->assertSee('S1 Ilmu Hukum Baru — Reguler (30) dan Reguler Khusus (31)');
+            ->assertSee('S1 Ilmu Hukum Baru — Reguler dan Reguler Khusus');
         DB::table('program_studi')->where('id', '31')->delete();
         $this->get('/master/atribut-transkrip?prodi=31')->assertForbidden();
         $this->post('/master/atribut-transkrip', ['prodi' => '31', 'thakad' => '20251'])->assertSessionHasErrors('prodi');
@@ -389,7 +389,7 @@ class AcademicMasterTest extends TestCase
         $this->actingAs($this->academicUser('staff'));
         $path = '/master/matakuliah';
 
-        $form = $this->get($path.'/tambah')->assertOk()->assertSee('74201 · S1 Ilmu Hukum')->assertDontSee('Reguler Khusus');
+        $form = $this->get($path.'/tambah')->assertOk()->assertSee('S1 Ilmu Hukum')->assertDontSee('74201 ·')->assertDontSee('Reguler Khusus');
         $this->assertSame(1, substr_count($form->getContent(), 'value="74201"'));
         foreach (['30', '31', '74201'] as $code) {
             $this->get($path.'?prodi='.$code)->assertOk()
@@ -399,7 +399,7 @@ class AcademicMasterTest extends TestCase
         $this->get($path.'?prodi=74101')->assertForbidden();
         $this->get($path.'/4/edit')->assertNotFound();
         $this->get($path.'/5/edit')->assertNotFound();
-        $this->get($path.'/1/edit')->assertOk()->assertSee('74201 · S1 Ilmu Hukum');
+        $this->get($path.'/1/edit')->assertOk()->assertSee('S1 Ilmu Hukum')->assertDontSee('74201 ·');
         $this->put($path.'/1', ['kd_mk' => 'H01', 'nama_mk' => 'Hukum Pidana Baru', 'sks' => 2, 'kurikulum' => '2025', 'prodi' => '32'])
             ->assertRedirect($path)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('mata_kuliah', ['idmk' => 1, 'kdpst_dikti' => '74201', 'nama_mk' => 'Hukum Pidana Baru']);
@@ -446,7 +446,7 @@ class AcademicMasterTest extends TestCase
 
         DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '31']);
         $this->actingAs($this->academicUser('staff'));
-        $this->get($path)->assertOk()->assertSee('74201 · S1 Ilmu Hukum')->assertDontSee('Magister Hukum');
+        $this->get($path)->assertOk()->assertSee('S1 Ilmu Hukum')->assertDontSee('74201 ·')->assertDontSee('Magister Hukum');
         $this->get($path.'?prodi=74101')->assertForbidden();
         $this->get($path.'/3/edit')->assertNotFound();
         $this->put($path.'/2', ['nama_peminatan' => 'Pidana baru', 'kurikulum' => '2026', 'prodi' => '74101'])->assertRedirect($path);
@@ -465,8 +465,8 @@ class AcademicMasterTest extends TestCase
         $this->actingAs($this->academicUser('staff'));
 
         $this->get('/master/mahasiswa/tambah')->assertOk()
-            ->assertSee('Peminatan S1')->assertDontSee('Peminatan S2')->assertDontSee('Peminatan arsip');
-        $this->get('/master/matakuliah/tambah')->assertOk()->assertSee('Peminatan S1')->assertDontSee('Peminatan S2');
+            ->assertSee('Peminatan S1 (S1 Ilmu Hukum · 2026)')->assertDontSee('Peminatan S2')->assertDontSee('Peminatan arsip');
+        $this->get('/master/matakuliah/tambah')->assertOk()->assertSee('Peminatan S1 (S1 Ilmu Hukum · 2026)')->assertDontSee('Peminatan S2');
 
         $student = ['prodi' => '31', 'nim' => '011', 'nama_mhs' => 'Mahasiswa baru', 'thnkurikulum' => '2026'];
         $this->post('/master/mahasiswa', $student + ['peminatan_id' => 3])->assertSessionHasErrors('peminatan_id');

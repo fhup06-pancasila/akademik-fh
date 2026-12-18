@@ -18,7 +18,7 @@
         <div><h2>{{ $student->nama_mhs }}</h2><span class="student-id">NIM {{ $student->nim }}</span></div>
     </div>
     <dl class="student-data">
-        <div><dt>Program studi</dt><dd>{{ $program->name }} <span>({{ $program->id }})</span></dd></div>
+        <div><dt>Program studi</dt><dd>{{ $program->name }}</dd></div>
         <div><dt>Kelas</dt><dd>{{ $program->class_label }}</dd></div>
         <div><dt>Periode masuk</dt><dd>{{ $student->tamasuk ?: '—' }}</dd></div>
         <div><dt>Kurikulum</dt><dd>{{ $student->thnkurikulum ?: '—' }}</dd></div>

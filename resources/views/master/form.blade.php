@@ -17,7 +17,7 @@
                         <div class="col-md-6">
                             <label for="record-prodi" class="form-label">Program studi</label>
                             @if ($row && ! $changeProgram)
-                                <input id="record-prodi" class="form-control" data-dikti="{{ $programs->get($row->{$definition['prodi']})?->kode_dikti ?? '' }}" value="{{ $programs->get($row->{$definition['prodi']})?->label ?? ($row->{$definition['prodi']} ? $row->{$definition['prodi']}.' · Prodi tidak terdaftar' : 'Belum dipetakan') }}" readonly>
+                                <input id="record-prodi" class="form-control" data-dikti="{{ $programs->get($row->{$definition['prodi']})?->kode_dikti ?? '' }}" value="{{ $programs->get($row->{$definition['prodi']})?->label ?? ($row->{$definition['prodi']} ? 'Prodi tidak terdaftar' : 'Belum dipetakan') }}" readonly>
                             @else
                                 <select id="record-prodi" name="prodi" class="form-select" required>
                                     <option value="">Pilih prodi</option>

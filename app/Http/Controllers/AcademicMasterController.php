@@ -185,7 +185,7 @@ class AcademicMasterController extends Controller
 
         if (in_array($master, ['matakuliah', 'peminatan', 'dosen'], true)) {
             [$programs, $definition['program_aliases']] = $this->access->diktiPrograms($allPrograms, $programs);
-            abort_if(! $kabag && $programs->isEmpty(), 403, 'Kode DIKTI prodi Anda belum dikonfigurasi.');
+            abort_if(! $kabag && $programs->isEmpty(), 403, 'Pemetaan program studi Anda belum lengkap.');
         }
 
         if ($master === 'dosen') {
@@ -221,7 +221,7 @@ class AcademicMasterController extends Controller
 
         if ($master === 'peminatan' || isset($definition['peminatan_field'])) {
             $hasDikti = DB::connection()->getSchemaBuilder()->hasColumn('peminatan', 'kode_dikti');
-            abort_if($master === 'peminatan' && ! $hasDikti, 503, 'Pengaturan kode DIKTI peminatan belum siap.');
+            abort_if($master === 'peminatan' && ! $hasDikti, 503, 'Pemetaan program studi untuk peminatan belum siap.');
             if (! $hasDikti) {
                 unset($definition['fields'][$definition['peminatan_field']]);
             }
@@ -292,7 +292,8 @@ class AcademicMasterController extends Controller
         $query = DB::table('peminatan')->whereIn('kode_dikti', $codes->all());
         $entries = $query->orderBy('kode_dikti')->orderBy('kurikulum')->orderBy('nama_peminatan')
             ->get(['id', 'nama_peminatan', 'kode_dikti', 'kurikulum']);
-        $options = $entries->mapWithKeys(fn ($entry) => [$entry->id => $entry->nama_peminatan.' ('.$entry->kode_dikti.' · '.$entry->kurikulum.')']);
+        $names = $programs->pluck('name', 'kode_dikti');
+        $options = $entries->mapWithKeys(fn ($entry) => [$entry->id => $entry->nama_peminatan.' ('.$names->get($entry->kode_dikti).' · '.$entry->kurikulum.')']);
         $scopes = $entries->mapWithKeys(fn ($entry) => [$entry->id => [
             'dikti' => (string) $entry->kode_dikti,
             'curriculum' => (string) $entry->kurikulum,
