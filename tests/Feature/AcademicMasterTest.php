@@ -127,8 +127,6 @@ class AcademicMasterTest extends TestCase
         $this->actingAs($this->academicUser('kabag'));
         foreach ([
             'jenis-matakuliah' => ['A', ['id' => 'A', 'nmjenis_mk' => 'Wajib']],
-            'agama' => [1, ['nmagama' => 'Agama contoh']],
-            'jenis-kelamin' => ['L', ['id' => 'L', 'nmjk' => 'Label L']],
             'predikat-kelulusan' => [1, ['nama_predikat' => 'Memuaskan', 'nama_predikat_eng' => 'Satisfactory']],
         ] as $master => [$id, $data]) {
             $url = '/master/'.$master;
@@ -140,12 +138,28 @@ class AcademicMasterTest extends TestCase
             $migration->up();
             $this->assertDatabaseHas(config("academic-master.$master.table"), $data);
         }
-        $this->get('/master/mahasiswa/tambah')->assertOk()->assertSee('Agama contoh')->assertSee('Label L')->assertSee('Perempuan');
         $this->get('/master/matakuliah/tambah')->assertOk()->assertSee('Wajib');
         $this->actingAs($this->academicUser('staff'));
         DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '30']);
-        $this->get('/master/agama')->assertOk();
-        $this->put('/master/agama/1', ['nmagama' => 'Ganti'])->assertForbidden();
+        $this->get('/master/predikat-kelulusan')->assertOk();
+        $this->put('/master/predikat-kelulusan/1', ['nama_predikat' => 'Ganti'])->assertForbidden();
+    }
+
+    public function test_agama_and_jenis_kelamin_are_student_lookups_only(): void
+    {
+        (require database_path('migrations/2026_12_18_000004_create_academic_reference_tables.php'))->up();
+        DB::table('agama')->insert(['nmagama' => 'Agama contoh']);
+        DB::table('jenis_kelamin')->insert(['id' => 'L', 'nmjk' => 'Label L']);
+        $this->actingAs($this->academicUser('kabag'));
+        $this->get('/master/mahasiswa/tambah')->assertOk()
+            ->assertSee('Agama contoh')->assertSee('Label L')->assertSee('Perempuan')
+            ->assertDontSee('/master/agama')->assertDontSee('/master/jenis-kelamin');
+
+        foreach (['agama', 'jenis-kelamin'] as $master) {
+            $this->get("/master/$master")->assertNotFound();
+            $this->post("/master/$master")->assertNotFound();
+            $this->put("/master/$master/1")->assertNotFound();
+        }
     }
 
     public function test_lecturer_access_matches_registered_dikti_and_legacy_names(): void

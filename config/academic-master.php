@@ -58,21 +58,6 @@ return [
             'doc' => ['Dokumen (nama berkas)', 'required|string|max:200'],
         ],
     ],
-    'agama' => [
-        'title' => 'Agama', 'table' => 'agama', 'key' => 'id', 'timestamps' => false,
-        'search' => ['nmagama'], 'columns' => ['id', 'nmagama'], 'column_labels' => ['id' => 'ID'],
-        'fields' => [
-            'nmagama' => ['Nama agama', 'required|string|max:50'],
-        ],
-    ],
-    'jenis-kelamin' => [
-        'title' => 'Jenis Kelamin', 'table' => 'jenis_kelamin', 'key' => 'id', 'assigned_key' => true,
-        'timestamps' => false, 'search' => ['id', 'nmjk'], 'columns' => ['id', 'nmjk'],
-        'fields' => [
-            'id' => ['Kode jenis kelamin', 'required|alpha_num:ascii|size:1'],
-            'nmjk' => ['Nama jenis kelamin', 'required|string|max:50'],
-        ],
-    ],
     'predikat-kelulusan' => [
         'title' => 'Predikat Kelulusan', 'table' => 'predikat_kelulusan', 'key' => 'id', 'timestamps' => false,
         'search' => ['nama_predikat', 'nama_predikat_eng'], 'columns' => ['id', 'nama_predikat', 'nama_predikat_eng'],
