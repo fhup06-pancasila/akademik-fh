@@ -43,37 +43,40 @@ class AcademicAccess
 
     public function programs(): Collection
     {
-        $programs = DB::table('program_studi')->orderBy('id')->get()->keyBy('id');
-        $observed = DB::table('mahasiswa')->select('prodi_id as code', 'kode_dikti as dikti')
-            ->union(DB::table('mata_kuliah')->select('kd_prodi as code', 'kdpst_dikti as dikti'))
-            ->get()->groupBy('code');
-
-        foreach ($observed as $code => $records) {
-            if (! preg_match('/^[A-Za-z0-9]{1,2}$/D', (string) $code)) {
-                continue;
-            }
-
-            $program = $programs->get($code) ?? (object) [
-                'id' => (string) $code, 'nmprodi' => null, 'jenjang' => null, 'kode_dikti' => null,
-            ];
-            $codes = $records->pluck('dikti')->filter()->unique()->values();
-            if (! $program->kode_dikti && $codes->count() === 1) {
-                $program->kode_dikti = $codes->first();
-            }
-            $programs->put($code, $program);
-        }
-
-        return $programs->sortKeys()->map(function (object $program): object {
-            $program->label = match ((string) $program->id) {
-                '30' => '30 · S1 Ilmu Hukum — Reguler',
-                '31' => '31 · S1 Ilmu Hukum — Reguler Khusus',
-                default => implode(' · ', array_filter([
-                    (string) $program->id,
-                    trim(($program->jenjang ?? '').' '.($program->nmprodi ?? '')),
-                ], fn (string $part): bool => $part !== '')),
+        return DB::table('program_studi')->orderBy('id')->get()->map(function (object $program): object {
+            $program->id = (string) $program->id;
+            $program->name = trim(implode(' ', array_filter([
+                $program->jenjang ?? $program->program_pendidikan ?? null,
+                $program->nmprodi ?? null,
+            ])));
+            $class = trim((string) ($program->ketprogram ?? ''));
+            $program->class_label = match (mb_strtoupper($class)) {
+                '', 'R', 'REG', 'REGULER' => 'Reguler',
+                'RK', 'REGULER KHUSUS' => 'Reguler Khusus',
+                default => $class,
             };
+            $program->label = $program->id.($program->name !== '' ? ' · '.$program->name : '').' — '.$program->class_label;
 
             return $program;
-        });
+        })->keyBy('id');
+    }
+
+    public function transcriptPrograms(Collection $programs, Collection $allowed, array $aliases): array
+    {
+        $aliases = array_filter($aliases, fn ($target, $source) => $programs->has($source) && $programs->has($target), ARRAY_FILTER_USE_BOTH);
+        $groupedPrograms = $programs->groupBy(fn ($program) => $aliases[$program->id] ?? $program->id);
+        $allowedGroups = $allowed->map(fn ($program) => $aliases[$program->id] ?? $program->id)->unique();
+
+        $choices = $groupedPrograms->only($allowedGroups->all())->map(function (Collection $members, $code) use ($programs) {
+            $program = clone $programs->get($code);
+            if ($members->count() > 1) {
+                $classes = $members->map(fn ($member) => $member->class_label.' ('.$member->id.')');
+                $program->label = $program->name.' — '.$classes->implode(' dan ');
+            }
+
+            return $program;
+        })->sortKeys();
+
+        return [$choices, $aliases];
     }
 }

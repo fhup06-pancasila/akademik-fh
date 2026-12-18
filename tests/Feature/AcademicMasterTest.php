@@ -37,7 +37,10 @@ class AcademicMasterTest extends TestCase
         Schema::create('program_studi', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->string('nmprodi');
-            $table->string('jenjang');
+            $table->string('fakultas')->nullable();
+            $table->string('jenjang')->nullable();
+            $table->string('program_pendidikan')->nullable();
+            $table->string('ketprogram')->nullable();
             $table->string('kode_dikti')->nullable();
         });
         Schema::create('mahasiswa', function (Blueprint $table) {
@@ -97,8 +100,8 @@ class AcademicMasterTest extends TestCase
         (require database_path('migrations/2026_12_16_000002_scope_transcript_attributes_by_program.php'))->up();
 
         DB::table('program_studi')->insert([
-            ['id' => '30', 'nmprodi' => 'Prodi A', 'jenjang' => 'S1', 'kode_dikti' => '74201'],
-            ['id' => '31', 'nmprodi' => 'Prodi B', 'jenjang' => 'S1', 'kode_dikti' => '74201'],
+            ['id' => '30', 'nmprodi' => 'Ilmu Hukum', 'jenjang' => 'S1', 'ketprogram' => null, 'kode_dikti' => '74201'],
+            ['id' => '31', 'nmprodi' => 'Ilmu Hukum', 'jenjang' => 'S1', 'ketprogram' => 'RK', 'kode_dikti' => '74201'],
         ]);
         DB::table('mahasiswa')->insert([
             ['nim' => '001', 'nama_mhs' => 'Mahasiswa Prodi A', 'prodi_id' => '30'],
@@ -153,6 +156,9 @@ class AcademicMasterTest extends TestCase
         $this->get('/akses-prodi')->assertOk()->assertSee('Staff Prodi')
             ->assertSee('30 · S1 Ilmu Hukum — Reguler')
             ->assertSee('31 · S1 Ilmu Hukum — Reguler Khusus');
+        DB::table('mahasiswa')->insert(['nim' => '0099', 'nama_mhs' => 'Data lama', 'prodi_id' => '99']);
+        $this->get('/akses-prodi')->assertOk()->assertDontSee('value="99"', false);
+        $this->put('/akses-prodi/2', ['prodi' => ['99']])->assertSessionHasErrors('prodi.0');
         $this->put('/akses-prodi/2', ['prodi' => ['30', '31']])->assertRedirect();
         $this->assertDatabaseHas('akademik_akses_prodi', ['user_id' => 2, 'prodi_id' => '31']);
         $this->put('/akses-prodi/2', ['prodi' => ['30']])->assertRedirect();
@@ -246,6 +252,47 @@ class AcademicMasterTest extends TestCase
         $this->assertDatabaseHas('transkripatribut', ['id' => 2, 'prodi_id' => '30', 'noakre' => 'SK terbaru']);
 
         $this->get('/master/mahasiswa')->assertOk()->assertSee('Mahasiswa Prodi B')->assertDontSee('Mahasiswa Prodi A');
+    }
+
+    public function test_program_studi_is_the_only_program_reference(): void
+    {
+        DB::table('mahasiswa')->insert(['nim' => '0099', 'nama_mhs' => 'Mahasiswa Lama', 'prodi_id' => '99', 'kode_dikti' => 'LAMA']);
+        DB::table('mata_kuliah')->insert(['kd_prodi' => '98', 'kdpst_dikti' => 'LAMA', 'kurikulum' => '2025', 'kd_mk' => 'L01', 'nama_mk' => 'MK Lama', 'sks' => 2]);
+        DB::table('program_studi')->insert(['id' => '40', 'nmprodi' => 'Prodi Referensi', 'program_pendidikan' => 'Magister', 'ketprogram' => 'Eksekutif', 'kode_dikti' => null]);
+        DB::table('mahasiswa')->where('id', 1)->update(['kode_dikti' => 'LAMA']);
+        $this->actingAs($this->academicUser('kabag'));
+
+        $this->get('/master/mahasiswa')->assertOk()->assertSee('99 · Prodi tidak terdaftar');
+        $this->get('/master/mahasiswa?prodi=99')->assertForbidden();
+        $this->get('/master/mahasiswa/tambah')->assertOk()
+            ->assertSee('40 · Magister Prodi Referensi — Eksekutif')
+            ->assertDontSee('value="99"', false)->assertDontSee('value="98"', false);
+        $this->post('/master/mahasiswa', ['prodi' => '99', 'nim' => '0100', 'nama_mhs' => 'Tidak sah'])->assertSessionHasErrors('prodi');
+        $this->post('/master/matakuliah/impor', [
+            'prodi' => '98', 'kurikulum' => '2026', 'excel' => $this->excel([['kd_mk', 'nama_mk', 'sks'], ['L02', 'MK baru', 2]]),
+        ])->assertSessionHasErrors('prodi');
+
+        $this->put('/master/mahasiswa/1', ['nim' => '001', 'nama_mhs' => 'Nama baru'])->assertRedirect('/master/mahasiswa');
+        $this->assertDatabaseHas('mahasiswa', ['id' => 1, 'kode_dikti' => '74201']);
+        $this->post('/master/mahasiswa', ['prodi' => '40', 'nim' => '0040', 'nama_mhs' => 'Mahasiswa baru'])->assertRedirect('/master/mahasiswa');
+        $this->assertDatabaseHas('mahasiswa', ['nim' => '0040', 'prodi_id' => '40', 'kode_dikti' => null]);
+        $this->assertDatabaseMissing('mahasiswa', ['nim' => '0100']);
+
+        DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '99']);
+        $this->actingAs($this->academicUser('staff'));
+        $this->get('/master/mahasiswa')->assertForbidden();
+    }
+
+    public function test_transcript_group_labels_follow_registered_programs(): void
+    {
+        DB::table('program_studi')->whereIn('id', ['30', '31'])->update(['nmprodi' => 'Ilmu Hukum Baru']);
+        $this->actingAs($this->academicUser('kabag'));
+
+        $this->get('/master/atribut-transkrip/tambah')->assertOk()
+            ->assertSee('S1 Ilmu Hukum Baru — Reguler (30) dan Reguler Khusus (31)');
+        DB::table('program_studi')->where('id', '31')->delete();
+        $this->get('/master/atribut-transkrip?prodi=31')->assertForbidden();
+        $this->post('/master/atribut-transkrip', ['prodi' => '31', 'thakad' => '20251'])->assertSessionHasErrors('prodi');
     }
 
     private function academicUser(string $role): User

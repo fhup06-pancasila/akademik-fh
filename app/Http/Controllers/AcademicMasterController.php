@@ -87,6 +87,8 @@ class AcademicMasterController extends Controller
             $row = $this->record($definition, $programs, $kabag, $record, true);
             if ($kabag && ($definition['editable_prodi'] ?? false)) {
                 $data += $this->programData($definition, $programs, $program ?? $row->{$definition['prodi']});
+            } elseif (isset($definition['dikti']) && $programs->has($row->{$definition['prodi']})) {
+                $data[$definition['dikti']] = $programs->get($row->{$definition['prodi']})->kode_dikti;
             }
             $merged = $data + (array) $row;
             $identity = $definition['identity'] ?? [];
@@ -155,7 +157,8 @@ class AcademicMasterController extends Controller
         abort_unless(is_array($definition) && isset($definition['table']), 404);
         $user = $request->user();
         $kabag = $this->access->isKabag($user);
-        $programs = $this->access->programs();
+        $allPrograms = $this->access->programs();
+        $programs = $allPrograms;
 
         if (! $kabag) {
             $programs = $programs->only($this->access->assignedPrograms($user)->all());
@@ -164,13 +167,9 @@ class AcademicMasterController extends Controller
         }
 
         if ($master === 'atribut-transkrip') {
-            $programs = $programs->keyBy(fn ($program) => $definition['program_aliases'][$program->id] ?? $program->id)
-                ->map(function ($program, $code) use ($definition) {
-                    return (object) [
-                        'id' => (string) $code,
-                        'label' => $definition['program_labels'][$code] ?? $program->label,
-                    ];
-                })->sortKeys();
+            [$programs, $definition['program_aliases']] = $this->access->transcriptPrograms(
+                $allPrograms, $programs, $definition['program_aliases']
+            );
 
             abort_unless(
                 DB::connection()->getSchemaBuilder()->hasColumn('transkripatribut', 'prodi_id'),
@@ -242,7 +241,7 @@ class AcademicMasterController extends Controller
         ])->validate();
         $code = $validated['prodi'];
         $data = [$definition['prodi'] => $code];
-        if (isset($definition['dikti']) && $programs->get($code)->kode_dikti) {
+        if (isset($definition['dikti'])) {
             $data[$definition['dikti']] = $programs->get($code)->kode_dikti;
         }
 

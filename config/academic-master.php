@@ -86,7 +86,6 @@ return [
         'title' => 'Atribut Transkrip', 'table' => 'transkripatribut', 'key' => 'id',
         'prodi' => 'prodi_id', 'identity' => ['prodi_id', 'thakad'], 'editable_prodi' => true,
         'program_aliases' => ['31' => '30'],
-        'program_labels' => ['30' => 'S1 Ilmu Hukum — Reguler (30) dan Reguler Khusus (31)'],
         'search' => ['thakad', 'noakre', 'nmdekan'], 'columns' => ['prodi_id', 'thakad', 'noakre', 'tglyudisium', 'nmdekan'],
         'fields' => [
             'thakad' => ['Periode akademik', 'required|exists:tahunakademik,id', 'tahunakademik:tahunakad'],

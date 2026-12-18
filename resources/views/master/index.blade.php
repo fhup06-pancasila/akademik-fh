@@ -77,7 +77,7 @@
                                     @php($value = $row->{$column})
                                     <td>
                                         @if ($column === ($definition['prodi'] ?? null))
-                                            {{ $value !== null && $value !== '' ? ($programs->get($value)?->label ?? $value) : 'Belum dipetakan' }}
+                                            {{ $value !== null && $value !== '' ? ($programs->get($value)?->label ?? ($value.' · Prodi tidak terdaftar')) : 'Belum dipetakan' }}
                                         @elseif (is_array($definition['fields'][$column][2] ?? null))
                                             {{ $definition['fields'][$column][2][$value] ?? '—' }}
                                         @else
