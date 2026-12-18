@@ -89,3 +89,16 @@ document.addEventListener('keydown', (event) => {
 });
 
 syncSidebar();
+
+// Use the table headings as labels on small screens.
+for (const table of main.querySelectorAll('.table-responsive table')) {
+    const headings = Array.from(table.tHead?.rows[0]?.cells ?? [], cell => cell.textContent.trim());
+    if (!headings.length) continue;
+    for (const row of table.tBodies[0]?.rows ?? []) {
+        if (row.cells.length !== headings.length) continue;
+        Array.from(row.cells).forEach((cell, index) => {
+            cell.dataset.label = headings[index];
+        });
+    }
+    table.classList.add('mobile-records');
+}

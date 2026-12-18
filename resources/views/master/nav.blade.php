@@ -43,7 +43,7 @@
         <li>
             <details class="neo-nav-group" @if(request()->routeIs('khs.*')) open @endif>
                 <summary title="Kartu Hasil Studi" @class(['neo-nav-link neo-nav-summary', 'is-active' => request()->routeIs('khs.*')])>
-                    <i class="bi bi-journal-check" aria-hidden="true"></i>
+                    <i class="bi bi-list-check" aria-hidden="true"></i>
                     <span class="neo-nav-label">Kartu Hasil Studi</span>
                     <i class="bi bi-chevron-down neo-nav-chevron" aria-hidden="true"></i>
                 </summary>

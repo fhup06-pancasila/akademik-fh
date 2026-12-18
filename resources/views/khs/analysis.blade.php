@@ -1,14 +1,19 @@
 @extends('layouts.app')
 @section('title','Analisis Kelulusan')
 @section('content')
-@include('khs.print')
+<div class="page-head"><div>
 <h1 class="h3">Analisis Kelulusan</h1>
-<p>{{ $terms->get($period)?->tahunakad }} {{ $terms->get($period)?->semester }} · {{ $programs->get(request('prodi'))?->label ?? 'Semua prodi yang diizinkan' }}</p>
+<p>{{ $terms->get($period)?->tahunakad }} {{ $terms->get($period)?->semester }} · {{ $programs->get(request('prodi'))?->label ?? 'Semua prodi yang diizinkan' }}</p></div>@include('khs.print')</div>
 @include('khs.filters',['hint'=>'Kode atau nama mata kuliah'])
-<div class="card card-body mb-3">
-    <strong>{{ $summary->count() }} mata kuliah · {{ $atRisk }} di bawah 70% kelulusan</strong>
-    <span class="small">Ringkasan seluruh periode terpilih memakai nilai reguler aktif terbaik per mahasiswa dan kode mata kuliah. Bobot di atas 1,00 dinyatakan lulus. Nilai kosong atau bobot yang tidak sesuai huruf dikecualikan. Kode 10012001–10012009 dan HUK10100 dikecualikan.</span>
+<div class="metrics">
+    @foreach([['book',$summary->count(),'Mata kuliah'],['graph-up-arrow',$summary->count()-$atRisk,'Kelulusan minimal 70%'],['exclamation-triangle',$atRisk,'Kelulusan di bawah 70%']] as [$icon,$amount,$caption])
+        <div class="metric"><i class="bi bi-{{ $icon }}"></i><div><b>{{ $amount }}</b><small>{{ $caption }}</small></div></div>
+    @endforeach
 </div>
+<details class="mb-3 small text-body-secondary">
+    <summary>Dasar perhitungan kelulusan</summary>
+    <p>Ringkasan mencakup seluruh mata kuliah pada periode terpilih. Nilai reguler aktif terbaik per mahasiswa dan kode mata kuliah dihitung lulus bila bobotnya di atas 1,00. Nilai kosong, bobot yang tidak sesuai huruf, kode 10012001–10012009 dan HUK10100 dikecualikan.</p>
+</details>
 @isset($detail)
     <section class="card mb-3">
         <h2 class="card-header h5">{{ request('mk') }} · {{ $detail->first()?->nama_mk }}</h2>

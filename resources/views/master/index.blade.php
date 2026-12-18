@@ -5,16 +5,18 @@
     <div class="container-fluid py-4">
         @include('master.alerts')
 
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-            <h1 class="h3 mb-0">{{ $definition['title'] }}</h1>
+        <div class="page-head">
+            <div><h1>{{ $definition['title'] }}</h1>
+                <p>{{ number_format($records->total(),0,',','.') }} data {{ filled($filters['q'] ?? null) || filled($filters['prodi'] ?? null) ? 'sesuai filter' : 'tersedia' }}</p>
+            </div>
             @if ($canWrite)
-                <a class="btn btn-primary" href="{{ route('master.create', $master) }}">Tambah data</a>
+                <a class="btn btn-primary" href="{{ route('master.create', $master) }}"><i class="bi bi-plus-lg"></i>Tambah data</a>
             @endif
         </div>
 
         @if ($definition['excel'] ?? false)
             <details class="card mb-3" @if ($errors->has('excel') || $errors->has('kurikulum') || $errors->has('prodi')) open @endif>
-                <summary class="card-header fw-semibold">Impor Excel</summary>
+                <summary class="card-header fw-semibold"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Impor Excel</summary>
                 <div class="card-body">
                     <p>Unduh templat, isi baris data, lalu pilih prodi tujuan. Simpan NIM, NIK, dan kode sebagai teks agar angka nol di depan tetap utuh. Impor menambahkan data baru. Jika ada baris yang gagal, seluruh file dibatalkan.</p>
                     <a class="btn btn-outline-secondary mb-3" href="{{ route('master.template', $master) }}">Unduh templat .xlsx</a>
@@ -58,7 +60,7 @@
                         </select>
                     </div>
                 @endif
-                <div class="col-md-auto"><button class="btn btn-outline-primary" type="submit">Tampilkan</button></div>
+                <div class="col-md-auto"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i>Tampilkan</button></div>
             </form>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
@@ -86,7 +88,7 @@
                                     </td>
                                 @endforeach
                                 @if ($canWrite)
-                                    <td><a class="btn btn-sm btn-outline-secondary" href="{{ route('master.edit', [$master, $row->{$definition['key']}]) }}">Edit</a></td>
+                                    <td><a class="btn btn-sm btn-outline-secondary" href="{{ route('master.edit', [$master, $row->{$definition['key']}]) }}"><i class="bi bi-pencil"></i>Edit</a></td>
                                 @endif
                             </tr>
                         @empty

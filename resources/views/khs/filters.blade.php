@@ -29,6 +29,6 @@
         <label class="col-md">Pencarian
             <input type="search" name="q" maxlength="100" class="form-control mt-1" value="{{ request('q') }}" placeholder="{{ $hint }}">
         </label>
-        <div class="col-md-auto"><button class="btn btn-primary">Tampilkan</button></div>
+        <div class="col-md-auto"><button class="btn btn-primary"><i class="bi bi-search"></i>Tampilkan</button></div>
     </div>
 </form>

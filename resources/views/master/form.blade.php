@@ -4,8 +4,11 @@
 @section('content')
     <div class="container-fluid py-4">
         @include('master.alerts')
+        <div class="page-head"><div class="page-title">
+            <a class="back-link" href="{{ route('master.index', $master) }}" aria-label="Kembali"><i class="bi bi-arrow-left"></i></a>
+            <h1>{{ $row ? 'Edit' : 'Tambah' }} {{ $definition['title'] }}</h1>
+        </div></div>
         <div class="card">
-            <div class="card-header"><h1 class="h4 mb-0">{{ $row ? 'Edit' : 'Tambah' }} {{ $definition['title'] }}</h1></div>
             <form class="card-body" method="POST" action="{{ $row ? route('master.update', [$master, $row->{$definition['key']}]) : route('master.store', $master) }}">
                 @csrf
                 @if ($row) @method('PUT') @endif
@@ -24,6 +27,14 @@
                         </div>
                     @endif
 
+                    @php
+                        $section = match ($master) {
+                            'mahasiswa' => ['tmplahir'=>'Data pribadi','email'=>'Kontak dan identitas','jalur_pendaftaran'=>'Informasi akademik','nama_ayah'=>'Keluarga dan alamat'],
+                            'dosen' => ['pendidikan_magister'=>'Pendidikan dan keahlian','status_dosen'=>'Status dan jabatan','sertifikasi_profesional'=>'Sertifikasi dan pengajaran','status'=>'Kepegawaian'],
+                            'matakuliah' => ['sks'=>'Beban studi dan kategori','smt'=>'Semester dan kurikulum','deskripsi'=>'Materi perkuliahan'],
+                            default => [],
+                        };
+                    @endphp
                     @foreach ($definition['fields'] as $name => $details)
                         @php
                             [$label, $rule] = $details;
@@ -33,8 +44,11 @@
                             $required = str_starts_with($rule, 'required');
                             $options = $lookups[$name] ?? (is_array($type) ? $type : null);
                         @endphp
+                        @isset($section[$name])
+                            <div class="col-12"><h2 class="group-title">{{ $section[$name] }}</h2></div>
+                        @endisset
                         <div @class(['col-md-6' => $type !== 'textarea', 'col-12' => $type === 'textarea'])>
-                            <label for="entry-{{ $name }}" class="form-label">{{ $label }}</label>
+                            <label for="entry-{{ $name }}" class="form-label">{{ $label }} @if($required)<span class="text-danger" aria-hidden="true">*</span>@endif</label>
                             @if ($type === 'textarea')
                                 <textarea id="entry-{{ $name }}" class="form-control" name="{{ $name }}" rows="3" @required($required)>{{ $fieldValue }}</textarea>
                             @elseif ($options !== null)
@@ -52,7 +66,7 @@
                     @endforeach
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-4">
-                    <button class="btn btn-primary" type="submit">Simpan</button>
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i>Simpan</button>
                     <a href="{{ route('master.index', $master) }}" class="btn btn-outline-secondary">Kembali</a>
                 </div>
             </form>

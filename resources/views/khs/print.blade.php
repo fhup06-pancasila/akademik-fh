@@ -9,4 +9,4 @@
 }
 </style>
 <div class="d-none d-print-block mb-3 fw-bold">UNIVERSITAS PANCASILA · FAKULTAS HUKUM</div>
-<button class="btn btn-outline-secondary float-end d-print-none" onclick="window.print()">Cetak / Simpan PDF</button>
+<button class="btn btn-outline-secondary d-print-none" onclick="window.print()"><i class="bi bi-printer"></i>Cetak / Simpan PDF</button>

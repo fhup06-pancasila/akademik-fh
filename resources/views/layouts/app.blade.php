@@ -16,12 +16,7 @@
     </script>
     <link rel="stylesheet" href="{{ asset('build/metis/assets/main-Kuf3cpUe.css') }}">
     <link rel="stylesheet" href="{{ asset('css/neo-transcript-shell.css') }}">
-    <style>
-        .academic-hero{background:linear-gradient(120deg,#172554,#1d4ed8 58%,#0ea5e9);border:0;overflow:hidden;position:relative}
-        .academic-hero:after{content:"";position:absolute;width:230px;height:230px;border:45px solid rgba(255,255,255,.08);border-radius:50%;right:-55px;top:-85px}
-        .table>tbody>tr:last-child>td{border-bottom:0}.avatar-initial{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;font-weight:700;background:#dbeafe;color:#1d4ed8}
-        [data-bs-theme="dark"] .academic-hero{background:linear-gradient(120deg,#020617,#172554 60%,#075985)}
-    </style>
+    <link rel="stylesheet" href="{{ asset('css/academic.css') }}?v={{ filemtime(public_path('css/academic.css')) }}">
 </head>
 <body data-page="dashboard">
     <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
@@ -40,7 +35,7 @@
     <script type="module" src="{{ asset('build/metis/assets/vendor-bootstrap-Dj44xPS1.js') }}"></script>
     <script type="module" src="{{ asset('build/metis/assets/vendor-charts-_UPf9h_O.js') }}"></script>
     <script type="module" src="{{ asset('build/metis/assets/main-1Eks1J0_.js') }}"></script>
-    <script type="module" src="{{ asset('js/neo-transcript-shell.js') }}"></script>
+    <script type="module" src="{{ asset('js/neo-transcript-shell.js') }}?v={{ filemtime(public_path('js/neo-transcript-shell.js')) }}"></script>
     @stack('scripts')
 </body>
 </html>

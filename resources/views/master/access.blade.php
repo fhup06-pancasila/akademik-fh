@@ -4,8 +4,8 @@
 @section('content')
     <div class="container-fluid py-4">
         @include('master.alerts')
-        <h1 class="h3">Akses Prodi</h1>
-        <p>Pilih prodi yang boleh dikelola tiap akun. Akun tanpa penugasan prodi belum dapat membuka master data.</p>
+        <div class="page-head"><div><h1>Akses Prodi</h1>
+        <p>Pilih prodi yang boleh dikelola tiap akun. Akun tanpa penugasan prodi belum dapat membuka master data.</p></div></div>
 
         <div class="row g-3">
             @forelse ($staff as $person)
@@ -26,7 +26,7 @@
                                 @endforeach
                             </fieldset>
                         </div>
-                        <div class="card-footer"><button class="btn btn-primary btn-sm" type="submit">Simpan akses</button></div>
+                        <div class="card-footer"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-shield-check"></i>Simpan akses</button></div>
                     </form>
                 </div>
             @empty

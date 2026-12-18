@@ -1,27 +1,44 @@
 @extends('layouts.app')
 @section('title','Kartu Hasil Studi')
 @section('content')
-@include('khs.print')
-<a href="{{ route('khs.index') }}" class="d-print-none">← KHS Mahasiswa</a>
-<h1 class="h3 mt-2">Kartu Hasil Studi</h1>
-<div class="card card-body my-3">
-    <h2 class="h5">{{ $student->nama_mhs }} · {{ $student->nim }}</h2>
-    <div>{{ $programs->get($student->prodi_id)->label }} · Masuk {{ $student->tamasuk ?: '—' }} · Kurikulum {{ $student->thnkurikulum ?: '—' }}</div>
+@php
+    $program = $programs->get($student->prodi_id);
+    $initials = collect(preg_split('/\s+/', trim($student->nama_mhs)))->take(2)->map(fn($word) => mb_substr($word,0,1))->implode('');
+@endphp
+<div class="page-head">
+    <div class="page-title">
+        <a class="back-link d-print-none" href="{{ route('khs.index') }}" aria-label="Kembali ke KHS Mahasiswa"><i class="bi bi-arrow-left"></i></a>
+        <h1>Kartu Hasil Studi</h1>
+    </div>
+    @include('khs.print')
 </div>
+<section class="identity">
+    <div class="student-name">
+        <span class="monogram d-print-none">{{ mb_strtoupper($initials) }}</span>
+        <div><h2>{{ $student->nama_mhs }}</h2><span class="student-id">NIM {{ $student->nim }}</span></div>
+    </div>
+    <dl class="student-data">
+        <div><dt>Program studi</dt><dd>{{ $program->name }} <span>({{ $program->id }})</span></dd></div>
+        <div><dt>Kelas</dt><dd>{{ $program->class_label }}</dd></div>
+        <div><dt>Periode masuk</dt><dd>{{ $student->tamasuk ?: '—' }}</dd></div>
+        <div><dt>Kurikulum</dt><dd>{{ $student->thnkurikulum ?: '—' }}</dd></div>
+    </dl>
+</section>
 @include('master.alerts')
-<div class="d-print-none">
-    <form class="d-flex align-items-center gap-2 mb-3" method="get">
-        <select name="periode" class="form-select w-auto" aria-label="Periode KHS">
+<div class="grade-tools d-print-none">
+    <h2><i class="bi bi-file-text"></i> Nilai semester</h2>
+    <form method="get">
+        <select name="periode" class="form-select" aria-label="Periode KHS" onchange="this.form.requestSubmit()">
             <option value="">Semua semester</option>
             @foreach($periods as $period)
                 <option value="{{ $period }}" @selected(request('periode') == $period)>{{ $period }} {{ $terms->get($period)?->semester }}</option>
             @endforeach
         </select>
-        <button class="btn btn-outline-primary">Tampilkan</button>
+        <noscript><button class="btn btn-outline-primary">Tampilkan</button></noscript>
     </form>
-    @include('khs.form')
-    <p class="small text-body-secondary">IPS memakai nilai aktif terbaik per kode mata kuliah setiap semester. Baris nonaktif dan nilai yang tidak dihitung tidak ikut dicetak.</p>
+    <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#grade-form" aria-controls="grade-form" aria-expanded="{{ $edit || $errors->any() ? 'true' : 'false' }}"><i class="bi bi-{{ $edit ? 'pencil' : 'plus-lg' }}"></i>{{ $edit ? 'Edit nilai' : 'Tambah nilai' }}</button>
 </div>
+@include('khs.form')
 @forelse($groups as $period => $group)
     @php($term = $terms->get($period))
     <section @class(['card mb-4','d-print-none'=>$group['best']->isEmpty()])>
@@ -41,7 +58,7 @@
                                 @unless($counted)<span class="badge text-bg-secondary">{{ $row->aktif_khs ? 'Tidak dihitung' : 'Nonaktif' }}</span>@endunless
                             </td>
                             <td>{{ $types[$row->status_nilai] ?? '—' }}</td>
-                            <td>{{ $row->sks }}</td><td><strong>{{ $row->n_huruf ?: '—' }}</strong></td>
+                            <td>{{ $row->sks }}</td><td><strong @class(['grade', 'fail'=> $row->nbobot <= 1])>{{ $row->n_huruf ?: '—' }}</strong></td>
                             <td>{{ $row->nbobot ?? '—' }}</td><td>{{ $row->mutumk ?? '—' }}</td>
                             <td class="d-print-none">
                                 <form method="post" class="d-flex gap-2" action="{{ route('khs.toggle',[$student->id,$row->id]) }}" onsubmit="return confirm('Ubah status nilai ini? Total SKS dan IPS akan dihitung ulang.')">
@@ -61,6 +78,11 @@
         </div>
     </section>
 @empty
-    <div class="card card-body">Belum ada nilai untuk periode ini.</div>
+    <div class="card blank-state">
+        <img src="{{ asset('brand/grade-sheet.svg') }}" width="142" height="103" alt="" class="d-print-none">
+        <h2>Belum ada nilai</h2>
+        <p>{{ $periods->isEmpty() ? 'Tambahkan nilai pertama untuk melihat hasil studi mahasiswa ini.' : 'Belum ada nilai untuk periode ini.' }}</p>
+    </div>
 @endforelse
+<p class="note d-print-none"><i class="bi bi-info-circle"></i> IPS menggunakan nilai aktif terbaik untuk setiap mata kuliah per semester. Hanya nilai yang dihitung yang ikut dicetak.</p>
 @endsection

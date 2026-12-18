@@ -1,5 +1,6 @@
-<details class="card mb-3" @if($edit || $errors->any()) open @endif>
-    <summary class="card-header fw-semibold">{{ $edit ? 'Edit nilai · '.$edit->kd_mk.' · '.$edit->nama_mk : 'Tambah nilai' }}</summary>
+<div id="grade-form" @class(['collapse d-print-none','show'=>$edit || $errors->any()])>
+    <section class="card mb-3">
+    <h2 class="card-header">{{ $edit ? 'Edit nilai · '.$edit->kd_mk.' · '.$edit->nama_mk : 'Tambah nilai' }}</h2>
     @if(!$edit && $courses->isEmpty())
         <p class="card-body mb-0">Mata kuliah belum tersedia. Periksa kode DIKTI prodi dan kurikulum mahasiswa pada Master Data.</p>
     @else
@@ -65,4 +66,5 @@
         </script>
         @endpush
     @endif
-</details>
+    </section>
+</div>

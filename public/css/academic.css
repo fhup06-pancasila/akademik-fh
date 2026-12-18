@@ -1,0 +1,157 @@
+@font-face {
+    font-family: "FH Inter";
+    src: url("../build/metis/assets/inter-latin-wght-normal-Dx4kXJAl.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+html {
+    --neo-ink:#202539; --neo-muted:#50586c; --neo-light-text:#667086; --neo-bg:#f5f6fa;
+    --neo-border:#e3e6ee; --neo-red:#a01d3f; --neo-red-soft:#fbeef1; --neo-red-border:#f0c9d3;
+    --ok:#06725b; --ok-bg:#e3f6ed; --lift:0 2px 5px #25233906,0 5px 18px #25233903;
+}
+html[data-bs-theme="dark"] { --ok:#91e6c6; --ok-bg:#163b36; }
+body {font-family:"FH Inter",system-ui,sans-serif; font-size:14px; line-height:1.55; font-variant-numeric:tabular-nums}
+.neo-content {width:100%;max-width:1550px;margin-inline:auto; overflow-wrap:anywhere}
+.neo-brand strong {font-size:16px}
+.neo-nav-link,.neo-tree-link {border-radius:9px; font-weight:500}
+.neo-nav-link.is-active {background:var(--neo-red);color:white}
+[data-bs-theme="dark"] .neo-nav-link.is-active {background:#98213e}
+.neo-tree-link.is-active {position:relative}
+.neo-tree-link.is-active:before {content:"";position:absolute; left:-14px; width:3px;height:22px;border-radius:4px;background:var(--neo-red)}
+.neo-topbar,.neo-sidebar-head {min-height:72px}
+.neo-avatar {background:var(--neo-red-soft);color:var(--neo-red)}
+.neo-content :is(h1,h2,h3,legend) {color:inherit;letter-spacing:-.035em;font-weight:680;line-height:1.3}
+.neo-content h1 {font-size:clamp(23px,2vw,30px); margin:0}
+.neo-content h2,.neo-content legend {font-size:18px;margin:0}
+.page-head,.page-title,.grade-tools,.student-name,.shortcut,.note {display:flex;align-items:center;gap:14px}
+.page-head {justify-content:space-between;flex-wrap:wrap;margin-bottom:23px}
+.page-head p,.lead-text {margin:6px 0 0; color:var(--neo-light-text)}
+.neo-content a:not(.btn,.page-link) {text-decoration:none;color:var(--neo-red);font-weight:580}
+.neo-content a:not(.btn,.page-link):hover {text-decoration:underline}
+.neo-content .back-link {display:grid;place-items:center;width:39px;height:39px;flex:none;background:var(--neo-surface);border:1px solid var(--neo-border);border-radius:11px;font-size:19px}
+.neo-content .btn {display:inline-flex;justify-content:center;align-items:center;gap:9px;font-weight:590;font-size:14px;min-height:42px;padding:9px 16px;border-radius:10px;white-space:nowrap}
+.neo-content .btn-sm {font-size:13px;padding:6px 11px;min-height:33px;border-radius:8px}
+.neo-content .btn-primary,.btn-login {background:#a01d3f;border-color:#a01d3f;color:white;box-shadow:0 2px 4px #741b3620}
+.neo-content .btn-primary:hover,.btn-login:hover {background:#811631;border-color:#811631}
+.neo-content .btn-outline-secondary,.neo-content .btn-outline-primary {background:var(--neo-surface);color:var(--neo-ink);border-color:var(--neo-border);box-shadow:var(--lift)}
+.neo-content :is(.btn-outline-secondary,.btn-outline-primary,.back-link):hover {color:var(--neo-red);border-color:var(--neo-red-border);background:var(--neo-red-soft)}
+.neo-content .btn-outline-danger {border-color:var(--neo-red-border);color:var(--neo-red)}
+.neo-content .btn-outline-danger:hover {color:white;background:#a01d3f}
+.neo-content .card {--bs-card-cap-bg:transparent;--bs-card-border-color:var(--neo-border);--bs-card-inner-border-radius:15px;--bs-card-spacer-x:22px;--bs-card-spacer-y:20px;background:var(--neo-surface);color:var(--neo-ink);border:1px solid var(--neo-border);border-radius:16px;box-shadow:var(--lift);min-width:0}
+.neo-content .card-header,.neo-content .card-footer {padding:17px 22px;color:var(--neo-ink);border-color:var(--neo-border);font-weight:620}
+.neo-content .card-header {font-size:16px}
+.neo-content summary.card-header {list-style:none;cursor:pointer}
+.neo-content summary.card-header::after {content:"+";float:right;color:var(--neo-muted)}
+.neo-content details[open] summary.card-header::after {content:"−"}
+.neo-content details:not([open]) summary.card-header {border:none}
+.neo-content .card>.row {margin:0; padding-top:6px}
+.neo-content label {font-size:13px;font-weight:580;color:var(--neo-muted)}
+.neo-content :is(.form-control,.form-select) {font-family:inherit;min-height:42px;font-size:14px;color:var(--neo-ink);border-color:color-mix(in srgb,var(--neo-border),var(--neo-ink) 8%);background-color:var(--neo-surface);border-radius:9px}
+.neo-content :is(.form-control,.form-select):focus {box-shadow:0 0 0 3px var(--neo-red-soft);border-color:var(--neo-red)}
+.neo-content .form-control[readonly] {background:var(--neo-bg)}
+.neo-content .form-check {padding:12px 12px 12px 36px;border-radius:9px;border:1px solid var(--neo-border);margin:8px 0;cursor:pointer}
+.neo-content .form-check:has(:checked) {background:var(--neo-red-soft);border-color:var(--neo-red-border)}
+.neo-content .form-check-input:checked,.neo-content .active>.page-link {background:#a01d3f;border-color:#a01d3f}
+.neo-content .pagination {--bs-pagination-color:var(--neo-red);flex-wrap:wrap;margin-bottom:0}
+.neo-content .table-responsive {border-radius:inherit}
+.neo-content .table {font-size:14px;--bs-table-bg:transparent;--bs-table-color:var(--neo-ink);--bs-table-border-color:var(--neo-border);color:var(--neo-ink)}
+.neo-content .table>:not(caption)>*>* {padding:15px 16px;vertical-align:middle;overflow-wrap:normal}
+.neo-content .table tr>:first-child {padding-left:22px}
+.neo-content .table tr>:last-child {padding-right:22px}
+.neo-content .table th {font-size:11px;text-transform:uppercase;letter-spacing:.065em;font-weight:680;white-space:nowrap;background:var(--neo-bg);color:var(--neo-muted)}
+.neo-content .table td {min-width:65px}
+.neo-content .table td small,.neo-content .table td:nth-child(1):not([colspan]) {color:var(--neo-muted)}
+.neo-content .table tbody tr:last-child td {border-bottom:none}
+.neo-content .table tbody tr:hover {background:color-mix(in srgb,var(--neo-bg) 75%,transparent)}
+.neo-content .table tfoot {background:var(--neo-red-soft);color:var(--neo-red)}
+.neo-content .table tfoot td {border:0;color:inherit}
+.neo-content .table td[colspan]:only-child {text-align:center;padding:52px 20px;color:var(--neo-muted)}
+.neo-content .table-secondary {opacity:.65}
+.grade {display:inline-block;min-width:38px;text-align:center;padding:4px 8px;border-radius:7px;background:var(--ok-bg);color:var(--ok)}
+.grade.fail {background:var(--neo-red-soft);color:var(--neo-red)}
+
+.identity {position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(112deg,#411727,#791b39 61%,#9b2843);padding:28px 32px;border-radius:19px;color:white;box-shadow:0 6px 16px #66142d14;margin-bottom:30px}
+.identity:after,.story-panel:after {content:"";position:absolute;z-index:-1;inset:0;background:url("../brand/faculty.svg") bottom right / auto 100% no-repeat;opacity:.5;mask-image:linear-gradient(to left,black,transparent 43%)}
+.student-name {gap:18px}
+.monogram {display:grid;place-items:center;flex:none;background:#fff3df;color:#761934;width:60px;height:60px;border-radius:50%;font-size:21px;font-weight:700;box-shadow:0 0 0 4px #ffffff20}
+.identity h2 {font-size:clamp(20px,1.8vw,26px);color:white;margin:0 0 4px}
+.student-id {font-size:14px;letter-spacing:.04em;color:#ffe8ea}
+.student-data {display:flex;flex-wrap:wrap;margin:24px 0 0;gap:16px 0}
+.student-data div {padding-inline:clamp(18px,2.2vw,42px);border-left:1px solid #ffffff38}
+.student-data div:first-child {padding-left:0;border:none}
+.student-data dt {color:#f4cfd7;font-size:12px;font-weight:500}
+.student-data dd {margin:3px 0 0;font-size:15px;font-weight:610}
+.grade-tools {margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.grade-tools h2 {margin-right:auto}
+.grade-tools h2 i,.note i,.shortcut>i:first-child {color:var(--neo-red);margin-right:6px}
+.grade-tools form {max-width:100%}
+.blank-state {align-items:center;text-align:center;justify-content:center;padding:clamp(36px,6vh,70px) 22px}
+.blank-state img {margin-bottom:18px}
+.blank-state p,.note {color:var(--neo-light-text);font-size:14px;margin:7px 0 0}
+.note {margin:17px 0;align-items:baseline;font-size:13px;gap:3px}
+.note i {font-size:15px}
+.shortcut-grid,.metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;margin-block:18px 30px}
+.neo-content a.shortcut {background:var(--neo-surface);border-radius:15px;border:1px solid var(--neo-border);box-shadow:var(--lift);padding:20px;color:var(--neo-ink)}
+.neo-content a.shortcut:hover {text-decoration:none;border-color:var(--neo-red-border)}
+.shortcut>i:first-child,.metric>i {background:var(--neo-red-soft);color:var(--neo-red);font-size:21px;display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:13px;margin:0}
+.shortcut small,.metric small {display:block;color:var(--neo-muted);font-size:13px;font-weight:450;margin-top:3px}
+.shortcut>i:last-child {margin-left:auto;color:var(--neo-muted)}
+.metric {display:flex;gap:16px;align-items:center;padding:18px 22px;border-radius:14px;background:var(--neo-surface);border:1px solid var(--neo-border)}
+.metric b {font-size:24px}
+.metric:first-child>i {color:var(--ok);background:var(--ok-bg)}
+.neo-content .group-title {margin:12px 0 0;font-size:16px;display:flex;align-items:center;gap:12px}
+.group-title:after {content:"";height:1px;background:var(--neo-border);flex:1}
+@media(min-width:1200px){html{--neo-padding:32px}}
+@media(max-width:767px) {
+    .identity {padding:22px 20px}
+    .identity:after {opacity:.22}
+    .student-data {display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+    .student-data div {padding:0;border:none}
+    .student-data dd {font-size:14px}
+    .grade-tools h2 {width:100%}
+    .grade-tools form {flex:1;min-width:145px}
+    .grade-tools .btn {padding-inline:12px}
+    .monogram {width:46px;height:46px;font-size:16px}
+    .neo-content .card {--bs-card-spacer-x:16px}
+    .neo-content .table td {min-width:90px}
+    .neo-content .table td:nth-child(2) {min-width:150px}
+    .neo-content .table td:first-child {min-width:115px}
+    .page-head {margin-bottom:16px}
+    .neo-content .card-footer {padding:12px}
+}
+@media print {
+    .identity {background:white;color:black;padding:10px 0;border-radius:0;box-shadow:none;margin-bottom:12px}
+    .identity:after {display:none}
+    .identity :is(h2,dt,dd,.student-id) {color:black}
+    .student-data {margin-top:8px}
+    .neo-content .table>:not(caption)>*>* {padding:6px 8px}
+    .neo-content .table th {white-space:normal}
+    .page-head {display:block}
+    .metrics {display:flex}
+    .metric {padding:0;border:none}
+    .metric i {display:none}
+}
+
+.story-panel:after {background-size:95% auto;opacity:.23;mask-image:linear-gradient(to top,black,transparent 45%)}
+@media screen and (max-width:767px) {
+    .neo-content .mobile-records,.mobile-records tbody,.mobile-records tfoot {display:block;width:100%}
+    .mobile-records thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .mobile-records tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;gap:12px 16px;border-top:1px solid var(--neo-border)}
+    .neo-content table.mobile-records.table tr td {display:block;min-width:0;overflow-wrap:anywhere;border:0;padding:0;color:var(--neo-ink)}
+    .mobile-records td:before {content:attr(data-label);display:block;color:var(--neo-light-text);font-size:11px;font-weight:520;margin-bottom:2px}
+    .mobile-records td[data-label="Aksi"]:has(.btn),.mobile-records td[colspan]:only-child {grid-column:1/-1}
+    .mobile-records td:has(.btn):before {display:none}
+    .mobile-records td .btn {flex:1;min-height:38px}
+    .mobile-records td>.btn {width:100%}
+    .mobile-records tfoot tr {display:flex;flex-wrap:wrap;justify-content:space-between}
+    .mobile-records tfoot td:last-child {display:none}
+    .mobile-records tfoot td:nth-child(2):after {content:" SKS"}
+    .mobile-records tfoot td:nth-child(4):before {content:"Mutu ";display:inline}
+    .neo-content .table-responsive {border-radius:0 0 15px 15px}
+    .neo-content .card-body.row .col-md-auto>.btn {width:100%}
+    .page-head .btn:has(.bi-printer) {font-size:0;gap:0;padding:10px}
+    .page-head .bi-printer {font-size:18px;line-height:1}
+    .page-head .page-title {gap:10px}
+    .neo-content .form-select,.neo-content .form-control {font-size:16px}
+    .neo-content .grade-tools select {font-size:14px}
+}
