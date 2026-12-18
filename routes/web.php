@@ -19,6 +19,16 @@ Route::middleware('auth')->group(function () {
     Route::put('/akses-prodi/{userId}', [\App\Http\Controllers\ProgramAccessController::class, 'update'])
         ->whereNumber('userId')->name('master.access.update');
 
+    Route::prefix('khs')->name('khs.')->controller(\App\Http\Controllers\KhsController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/analisis', 'analysis')->name('analysis');
+        Route::get('/log', 'log')->name('log');
+        Route::get('/{student}', 'show')->whereNumber('student')->name('show');
+        Route::post('/{student}', 'save')->whereNumber('student')->name('store');
+        Route::put('/{student}/{grade}', 'save')->whereNumber(['student', 'grade'])->name('update');
+        Route::patch('/{student}/{grade}', 'toggle')->whereNumber(['student', 'grade'])->name('toggle');
+    });
+
     Route::prefix('master/{master}')->name('master.')->group(function () {
         Route::get('/', [\App\Http\Controllers\AcademicMasterController::class, 'index'])->name('index');
         Route::get('/tambah', [\App\Http\Controllers\AcademicMasterController::class, 'create'])->name('create');

@@ -40,5 +40,21 @@
                 </ul>
             </details>
         </li>
+        <li>
+            <details class="neo-nav-group" @if(request()->routeIs('khs.*')) open @endif>
+                <summary title="Kartu Hasil Studi" @class(['neo-nav-link neo-nav-summary', 'is-active' => request()->routeIs('khs.*')])>
+                    <i class="bi bi-journal-check" aria-hidden="true"></i>
+                    <span class="neo-nav-label">Kartu Hasil Studi</span>
+                    <i class="bi bi-chevron-down neo-nav-chevron" aria-hidden="true"></i>
+                </summary>
+                <ul class="neo-tree">
+                    @foreach (['index' => 'KHS Mahasiswa', 'analysis' => 'Analisis Kelulusan', 'log' => 'Log KHS'] as $page => $label)
+                        @php($current = request()->routeIs('khs.'.$page) || ($page === 'index' && request()->routeIs('khs.show')))
+                        <li><a href="{{ route('khs.'.$page) }}" @class(['neo-tree-link', 'is-active' => $current])
+                            @if($current) aria-current="page" @endif>{{ $label }}</a></li>
+                    @endforeach
+                </ul>
+            </details>
+        </li>
     </ul>
 </nav>

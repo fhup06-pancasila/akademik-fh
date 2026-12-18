@@ -2,7 +2,6 @@ const root = document.documentElement;
 const sidebar = document.querySelector('#neo-sidebar');
 const toggle = document.querySelector('#neo-toggle');
 const main = document.querySelector('.neo-main');
-const branch = sidebar.querySelector('.neo-nav-group');
 const mobile = window.matchMedia('(max-width: 991.98px)');
 
 function syncSidebar() {
@@ -49,7 +48,9 @@ toggle.addEventListener('click', () => {
 
 sidebar.querySelector('#neo-close').addEventListener('click', () => setDrawer(false));
 document.querySelector('.neo-overlay').addEventListener('click', () => setDrawer(false));
-branch.querySelector('summary').addEventListener('click', (event) => {
+sidebar.addEventListener('click', (event) => {
+    const branch = event.target.closest('.neo-nav-group > summary')?.parentElement;
+    if (!branch) return;
     if (!mobile.matches && root.dataset.neoSidebar === 'collapsed') {
         event.preventDefault();
         setDesktopSidebar(true);
