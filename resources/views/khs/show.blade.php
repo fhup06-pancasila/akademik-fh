@@ -24,7 +24,13 @@
         <div><dt>Kurikulum</dt><dd>{{ $student->thnkurikulum ?: '—' }}</dd></div>
     </dl>
 </section>
-@include('master.alerts')
+@php
+    $editError = $errors->any() && old('edit_id');
+    $adding = $errors->any() && !$editError && !$errors->has('version');
+@endphp
+@if(!$editError)
+    @include('master.alerts')
+@endif
 <div class="grade-tools d-print-none">
     <h2><i class="bi bi-file-text"></i> Nilai semester</h2>
     <form method="get">
@@ -36,7 +42,7 @@
         </select>
         <noscript><button class="btn btn-outline-primary">Tampilkan</button></noscript>
     </form>
-    <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#grade-form" aria-controls="grade-form" aria-expanded="{{ $edit || $errors->any() ? 'true' : 'false' }}"><i class="bi bi-{{ $edit ? 'pencil' : 'plus-lg' }}"></i>{{ $edit ? 'Edit nilai' : 'Tambah nilai' }}</button>
+    <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#grade-form" aria-controls="grade-form" aria-expanded="{{ $adding ? 'true' : 'false' }}"><i class="bi bi-plus-lg"></i>Tambah nilai</button>
 </div>
 @include('khs.form')
 @forelse($groups as $period => $group)
@@ -66,7 +72,13 @@
                                     @method('PATCH')
                                     <input type="hidden" name="version" value="{{ hash('sha256',json_encode($row)) }}">
                                     <input type="hidden" name="aktif_khs" value="{{ $row->aktif_khs ? 0 : 1 }}">
-                                    <a href="{{ route('khs.show',['student'=>$student->id,'edit'=>$row->id,'periode'=>$period]) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" aria-haspopup="dialog"
+                                        aria-controls="edit-grade" aria-label="Edit nilai {{ $row->nama_mk }}"
+                                        data-grade-id="{{ $row->id }}" data-action="{{ route('khs.update',[$student->id,$row->id]) }}"
+                                        data-course="{{ $row->kd_mk }} · {{ $row->nama_mk }}" data-term="{{ $row->thakad_id }}"
+                                        data-credits="{{ $row->sks }}" data-letter="{{ $row->n_huruf }}" data-type="{{ $row->status_nilai }}">
+                                        <i class="bi bi-pencil"></i>Edit
+                                    </button>
                                     <button class="btn btn-sm {{ $row->aktif_khs ? 'btn-outline-danger' : 'btn-outline-success' }}">{{ $row->aktif_khs ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                                 </form>
                             </td>
@@ -85,4 +97,5 @@
     </div>
 @endforelse
 <p class="note d-print-none"><i class="bi bi-info-circle"></i> IPS menggunakan nilai aktif terbaik untuk setiap mata kuliah per semester. Hanya nilai yang dihitung yang ikut dicetak.</p>
+@include('khs.edit-modal')
 @endsection

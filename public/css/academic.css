@@ -155,3 +155,25 @@ body {font-family:"FH Inter",system-ui,sans-serif; font-size:14px; line-height:1
     .neo-content .form-select,.neo-content .form-control {font-size:16px}
     .neo-content .grade-tools select {font-size:14px}
 }
+
+.grade-dialog {
+    width:min(520px,calc(100% - 28px));
+    max-width:none;
+    max-height:90dvh;
+    padding:0;
+    border:1px solid var(--neo-border);
+    border-radius:18px;
+    background:var(--neo-surface);
+    color:var(--neo-ink);
+    box-shadow:0 24px 90px #10091e40;
+}
+.grade-dialog::backdrop {background:#16142982;backdrop-filter:blur(3px)}
+body:has(.grade-dialog[open]) {overflow:hidden}
+.grade-dialog header,.grade-dialog footer {display:flex;align-items:center;gap:10px;padding:18px 22px}
+.grade-dialog header {justify-content:space-between;border-bottom:1px solid var(--neo-border)}
+.grade-dialog h2 i {color:var(--neo-red);margin-right:6px}
+.grade-dialog footer {justify-content:flex-end;border-top:1px solid var(--neo-border);flex-wrap:wrap}
+.grade-body {padding:22px}
+.grade-context {background:var(--neo-bg);border-radius:12px;padding:16px;color:var(--neo-muted);margin-bottom:18px;overflow-wrap:anywhere}
+.grade-context strong {display:block;font-size:16px;margin-bottom:5px;color:var(--neo-ink)}
+.grade-dialog output {display:block;color:var(--neo-red);background:var(--neo-red-soft);font-weight:600;border-radius:10px;padding:12px;margin-top:18px;text-align:center}

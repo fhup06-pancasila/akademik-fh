@@ -60,6 +60,20 @@ class KhsTest extends TestCase
         $this->post('/khs/2', $this->grade)->assertStatus(409);
     }
 
+    public function test_edit_dialog_returns_to_the_selected_grade_on_validation_error(): void
+    {
+        $this->post('/khs/2', $this->grade)->assertRedirect();
+        $url = '/khs/2?periode=20261';
+        $this->get($url)->assertOk()->assertSee('data-grade-id="1"', false)
+            ->assertSee('id="edit-grade"', false)->assertSee(route('khs.update', [2, 1]));
+        $this->from($url)->put('/khs/2/1', [
+            'edit_id' => '1', 'version' => $this->version(), 'n_huruf' => 'X', 'status_nilai' => 'R',
+        ])->assertRedirect($url)->assertSessionHasErrors('n_huruf');
+        $this->get($url)->assertOk()->assertSee('id="edit-errors"', false)
+            ->assertDontSee('id="grade-form" class="collapse d-print-none show"', false);
+        $this->assertDatabaseHas('khs', ['id' => 1, 'n_huruf' => 'A-']);
+    }
+
     public function test_grade_history_totals_and_stale_edits(): void
     {
         (require database_path('migrations/2026_12_18_000005_create_khs_log_table.php'))->up();
