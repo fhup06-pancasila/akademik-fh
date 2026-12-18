@@ -22,7 +22,10 @@ class AcademicMasterController extends Controller
     public function index(Request $request, string $master): View
     {
         [$definition, $programs, $kabag] = $this->context($request, $master);
-        $filters = $request->validate(['q' => 'nullable|string|max:100', 'prodi' => 'nullable|string|max:2']);
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'prodi' => 'nullable|string|max:'.($definition['prodi_length'] ?? 2),
+        ]);
         $query = $this->query($definition, $programs, $kabag)
             ->select(array_unique([$definition['key'], ...$definition['columns']]));
 
@@ -166,6 +169,11 @@ class AcademicMasterController extends Controller
             abort_if($write && ! isset($definition['prodi']), 403);
         }
 
+        if ($master === 'matakuliah') {
+            [$programs, $definition['program_aliases']] = $this->access->coursePrograms($allPrograms, $programs);
+            abort_if(! $kabag && $programs->isEmpty(), 403, 'Kode DIKTI prodi Anda belum dikonfigurasi.');
+        }
+
         if ($master === 'atribut-transkrip') {
             [$programs, $definition['program_aliases']] = $this->access->transcriptPrograms(
                 $allPrograms, $programs, $definition['program_aliases']
@@ -243,6 +251,9 @@ class AcademicMasterController extends Controller
         $data = [$definition['prodi'] => $code];
         if (isset($definition['dikti'])) {
             $data[$definition['dikti']] = $programs->get($code)->kode_dikti;
+        }
+        if (isset($definition['legacy_prodi'])) {
+            $data[$definition['legacy_prodi']] = $programs->get($code)->legacy_id;
         }
 
         return $data;

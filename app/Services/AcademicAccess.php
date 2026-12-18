@@ -61,6 +61,24 @@ class AcademicAccess
         })->keyBy('id');
     }
 
+    public function coursePrograms(Collection $programs, Collection $allowed): array
+    {
+        $registered = $programs->filter(fn ($program) => filled($program->kode_dikti));
+        $aliases = $registered->mapWithKeys(fn ($program) => [$program->id => (string) $program->kode_dikti])->all();
+        $allowedCodes = $allowed->pluck('kode_dikti')->filter(fn ($code) => filled($code))->unique();
+
+        $choices = $registered->groupBy('kode_dikti')->only($allowedCodes->all())->map(function (Collection $members, $code) {
+            $program = clone $members->first();
+            $program->legacy_id = $program->id;
+            $program->id = (string) $code;
+            $program->label = $program->id.($program->name !== '' ? ' · '.$program->name : '');
+
+            return $program;
+        })->sortKeys();
+
+        return [$choices, $aliases];
+    }
+
     public function transcriptPrograms(Collection $programs, Collection $allowed, array $aliases): array
     {
         $aliases = array_filter($aliases, fn ($target, $source) => $programs->has($source) && $programs->has($target), ARRAY_FILTER_USE_BOTH);

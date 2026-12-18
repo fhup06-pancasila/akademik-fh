@@ -40,9 +40,10 @@ return [
     ],
     'matakuliah' => [
         'title' => 'Mata Kuliah', 'table' => 'mata_kuliah', 'key' => 'idmk',
-        'prodi' => 'kd_prodi', 'dikti' => 'kdpst_dikti', 'identity' => ['kd_prodi', 'kurikulum', 'kd_mk'], 'excel' => true,
+        'prodi' => 'kdpst_dikti', 'legacy_prodi' => 'kd_prodi', 'prodi_length' => 5,
+        'identity' => ['kdpst_dikti', 'kurikulum', 'kd_mk'], 'excel' => true,
         'timestamps' => ['tgl_insert', 'tgl_update'],
-        'search' => ['kd_mk', 'nama_mk', 'kurikulum'], 'columns' => ['kd_mk', 'nama_mk', 'kd_prodi', 'kurikulum', 'sks', 'smt', 'aktif'],
+        'search' => ['kd_mk', 'nama_mk', 'kurikulum'], 'columns' => ['kd_mk', 'nama_mk', 'kdpst_dikti', 'kurikulum', 'sks', 'smt', 'aktif'],
         'fields' => [
             'kd_mk' => ['Kode mata kuliah', 'required|string|max:12'],
             'nama_mk' => ['Nama mata kuliah', 'required|string|max:100'],

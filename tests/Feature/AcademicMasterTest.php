@@ -70,6 +70,10 @@ class AcademicMasterTest extends TestCase
             $table->string('nama_mk');
             $table->unsignedInteger('sks');
             $table->string('kurikulum');
+            foreach (['englishmk', 'sks_prak', 'jenis_mk', 'kelompok_mk', 'smt', 'semester', 'sisipan_thnkurikulum',
+                'aktif', 'praktikum', 'idkonsen', 'deskripsi', 'referensi'] as $column) {
+                $table->string($column)->nullable();
+            }
             $table->dateTime('tgl_insert')->nullable();
             $table->dateTime('tgl_update')->nullable();
         });
@@ -293,6 +297,59 @@ class AcademicMasterTest extends TestCase
         DB::table('program_studi')->where('id', '31')->delete();
         $this->get('/master/atribut-transkrip?prodi=31')->assertForbidden();
         $this->post('/master/atribut-transkrip', ['prodi' => '31', 'thakad' => '20251'])->assertSessionHasErrors('prodi');
+    }
+
+    public function test_course_catalog_is_shared_by_dikti_regardless_of_class_code(): void
+    {
+        DB::table('program_studi')->insert(['id' => '32', 'nmprodi' => 'Magister Hukum', 'jenjang' => 'S2', 'kode_dikti' => '74101']);
+        DB::table('mata_kuliah')->insert([
+            ['kd_prodi' => '30', 'kdpst_dikti' => '74201', 'kurikulum' => '2025', 'kd_mk' => 'H01', 'nama_mk' => 'Hukum Pidana', 'sks' => 2],
+            ['kd_prodi' => '31', 'kdpst_dikti' => '74201', 'kurikulum' => '2025', 'kd_mk' => 'H02', 'nama_mk' => 'Hukum Perdata', 'sks' => 3],
+            ['kd_prodi' => '', 'kdpst_dikti' => '74201', 'kurikulum' => '2025', 'kd_mk' => 'H03', 'nama_mk' => 'Hukum Adat', 'sks' => 3],
+            ['kd_prodi' => '31', 'kdpst_dikti' => '74101', 'kurikulum' => '2025', 'kd_mk' => 'M01', 'nama_mk' => 'Mata Kuliah Prodi Lain', 'sks' => 3],
+            ['kd_prodi' => '30', 'kdpst_dikti' => null, 'kurikulum' => '2025', 'kd_mk' => 'X01', 'nama_mk' => 'Mata Kuliah Tanpa Dikti', 'sks' => 3],
+        ]);
+        DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '31']);
+        $this->actingAs($this->academicUser('staff'));
+        $path = '/master/matakuliah';
+
+        $form = $this->get($path.'/tambah')->assertOk()->assertSee('74201 · S1 Ilmu Hukum')->assertDontSee('Reguler Khusus');
+        $this->assertSame(1, substr_count($form->getContent(), 'value="74201"'));
+        foreach (['30', '31', '74201'] as $code) {
+            $this->get($path.'?prodi='.$code)->assertOk()
+                ->assertSee('Hukum Pidana')->assertSee('Hukum Perdata')->assertSee('Hukum Adat')
+                ->assertDontSee('Mata Kuliah Prodi Lain')->assertDontSee('Mata Kuliah Tanpa Dikti');
+        }
+        $this->get($path.'?prodi=74101')->assertForbidden();
+        $this->get($path.'/4/edit')->assertNotFound();
+        $this->get($path.'/5/edit')->assertNotFound();
+        $this->get($path.'/1/edit')->assertOk()->assertSee('74201 · S1 Ilmu Hukum');
+        $this->put($path.'/1', ['kd_mk' => 'H01', 'nama_mk' => 'Hukum Pidana Baru', 'sks' => 2, 'kurikulum' => '2025', 'prodi' => '32'])
+            ->assertRedirect($path)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('mata_kuliah', ['idmk' => 1, 'kdpst_dikti' => '74201', 'nama_mk' => 'Hukum Pidana Baru']);
+
+        DB::table('akademik_akses_prodi')->where('user_id', 1)->update(['prodi_id' => '30']);
+        $this->get($path)->assertOk()->assertSee('Hukum Pidana Baru')->assertSee('Hukum Perdata')->assertSee('Hukum Adat');
+        $this->get('/master/mahasiswa')->assertOk()->assertSee('Mahasiswa Prodi A')->assertDontSee('Mahasiswa Prodi B');
+    }
+
+    public function test_course_create_and_import_use_dikti_curriculum_and_course_identity(): void
+    {
+        $this->actingAs($this->academicUser('kabag'));
+        $path = '/master/matakuliah';
+        $course = ['kd_mk' => 'H04', 'nama_mk' => 'Hukum Perjanjian', 'sks' => 2, 'kurikulum' => '2026'];
+
+        $this->post($path, $course + ['prodi' => '31'])->assertRedirect($path)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('mata_kuliah', ['kd_mk' => 'H04', 'kdpst_dikti' => '74201', 'kd_prodi' => '30', 'kurikulum' => '2026']);
+        $this->post($path, $course + ['prodi' => '30'])->assertSessionHasErrors('kd_mk');
+        $this->post($path.'/impor', [
+            'prodi' => '74201', 'kurikulum' => '2026', 'excel' => $this->excel([['kd_mk', 'nama_mk', 'sks'], ['H04', 'Duplikat', 2]]),
+        ])->assertSessionHasErrors('excel');
+        $this->post($path.'/impor', [
+            'prodi' => '74201', 'kurikulum' => '2027', 'excel' => $this->excel([['kd_mk', 'nama_mk', 'sks'], ['H04', 'Kurikulum baru', 3]]),
+        ])->assertRedirect($path)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('mata_kuliah', ['kd_mk' => 'H04', 'kdpst_dikti' => '74201', 'kurikulum' => '2027']);
+        $this->assertDatabaseCount('mata_kuliah', 2);
     }
 
     private function academicUser(string $role): User
