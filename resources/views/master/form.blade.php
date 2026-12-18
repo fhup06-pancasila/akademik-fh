@@ -14,7 +14,7 @@
                         <div class="col-md-6">
                             <label for="record-prodi" class="form-label">Program studi</label>
                             @if ($row && ! $changeProgram)
-                                <input id="record-prodi" class="form-control" value="{{ $programs->get($row->{$definition['prodi']})?->label ?? ($row->{$definition['prodi']} ? $row->{$definition['prodi']}.' · Prodi tidak terdaftar' : 'Belum dipetakan') }}" readonly>
+                                <input id="record-prodi" class="form-control" data-dikti="{{ $programs->get($row->{$definition['prodi']})?->kode_dikti ?? '' }}" value="{{ $programs->get($row->{$definition['prodi']})?->label ?? ($row->{$definition['prodi']} ? $row->{$definition['prodi']}.' · Prodi tidak terdaftar' : 'Belum dipetakan') }}" readonly>
                             @else
                                 <select id="record-prodi" name="prodi" class="form-select" required>
                                     <option value="">Pilih prodi</option>
@@ -59,3 +59,39 @@
         </div>
     </div>
 @endsection
+
+@if ($peminatanScopes !== null)
+    @push('scripts')
+        <script>
+            (() => {
+                const scopes = @js($peminatanScopes);
+                const field = document.getElementById('entry-{{ $definition['peminatan_field'] }}');
+                const program = document.getElementById('record-prodi');
+                const curriculum = document.getElementById('entry-{{ $definition['peminatan_curriculum'] }}');
+                const savedPeminatan = @js((string) ($row?->{$definition['peminatan_field']} ?? ''));
+                const savedDikti = @js((string) ($row ? ($programs->get($row->{$definition['prodi']})?->kode_dikti ?? '') : ''));
+                const savedCurriculum = @js((string) ($row?->{$definition['peminatan_curriculum']} ?? ''));
+
+                function updateOptions() {
+                    const dikti = program.selectedOptions?.[0]?.dataset.dikti ?? program.dataset.dikti ?? '';
+                    const year = curriculum.value.trim();
+
+                    for (const option of field.options) {
+                        if (option.value === '') continue;
+
+                        const scope = scopes[option.value];
+                        const saved = option.value === savedPeminatan && dikti === savedDikti && year === savedCurriculum;
+                        const available = scope && dikti !== '' && scope.dikti === dikti && (year === '' || scope.curriculum === year);
+                        option.hidden = option.disabled = !saved && !available;
+                    }
+
+                    if (field.selectedOptions[0]?.disabled) field.value = '';
+                }
+
+                program.addEventListener('change', updateOptions);
+                curriculum.addEventListener('input', updateOptions);
+                updateOptions();
+            })();
+        </script>
+    @endpush
+@endif

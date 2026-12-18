@@ -40,7 +40,7 @@ class AcademicMasterController extends Controller
         if (isset($definition['prodi'], $filters['prodi'])) {
             $filters['prodi'] = $definition['program_aliases'][$filters['prodi']] ?? $filters['prodi'];
             abort_unless($programs->has($filters['prodi']), 403);
-            $query->where($definition['prodi'], $filters['prodi']);
+            $query->whereIn($definition['prodi'], $this->programValues($definition, [$filters['prodi']]));
         }
 
         $records = $query->orderByDesc($definition['key'])->paginate(25)->withQueryString();
@@ -61,6 +61,9 @@ class AcademicMasterController extends Controller
         [$definition, $programs, $kabag] = $this->context($request, $master, true);
         $row = $this->record($definition, $programs, $kabag, $record);
 
+        if ($master === 'dosen') {
+            $row->prodi = $definition['legacy_names'][$row->prodi] ?? $row->prodi;
+        }
         $changeProgram = $kabag && ($definition['editable_prodi'] ?? false);
 
         return $this->form($master, $definition, $programs, $row, $changeProgram);
@@ -74,6 +77,8 @@ class AcademicMasterController extends Controller
         if (isset($definition['prodi'])) {
             $data += $this->programData($definition, $programs, $request->input('prodi'));
         }
+
+        $this->validatePeminatan($definition, $data);
 
         DB::transaction(fn () => $this->insert($definition, $data), 3);
 
@@ -89,19 +94,27 @@ class AcademicMasterController extends Controller
         DB::transaction(function () use ($definition, $programs, $kabag, $record, $data, $program) {
             $row = $this->record($definition, $programs, $kabag, $record, true);
             if ($kabag && ($definition['editable_prodi'] ?? false)) {
-                $data += $this->programData($definition, $programs, $program ?? $row->{$definition['prodi']});
+                $current = $row->{$definition['prodi']};
+                $canonical = $definition['legacy_names'][$current] ?? $current;
+                $data += $this->programData($definition, $programs, $program ?? $canonical);
+                if ($current !== $canonical && $data[$definition['prodi']] === $canonical) {
+                    $data[$definition['prodi']] = $current;
+                }
             } elseif (isset($definition['dikti']) && $programs->has($row->{$definition['prodi']})) {
                 $data[$definition['dikti']] = $programs->get($row->{$definition['prodi']})->kode_dikti;
             }
+            $this->validatePeminatan($definition, $data, $row);
             $merged = $data + (array) $row;
             $identity = $definition['identity'] ?? [];
             if (array_intersect_key($merged, array_flip($identity)) != array_intersect_key((array) $row, array_flip($identity))) {
                 $this->checkDuplicate($definition, $merged, $record);
             }
 
-            $updated = $definition['timestamps'][1] ?? 'updated_at';
+            if (($definition['timestamps'] ?? true) !== false) {
+                $data[$definition['timestamps'][1] ?? 'updated_at'] = now();
+            }
             $this->query($definition, $programs, $kabag)->where($definition['key'], $record)
-                ->update($data + [$updated => now()]);
+                ->update($data);
         }, 3);
 
         return $this->listing($master, 'Data berhasil diperbarui.');
@@ -144,6 +157,7 @@ class AcademicMasterController extends Controller
         DB::transaction(function () use ($definition, $rows) {
             foreach ($rows as $line => $data) {
                 try {
+                    $this->validatePeminatan($definition, $data);
                     $this->insert($definition, $data);
                 } catch (ValidationException $exception) {
                     throw ValidationException::withMessages(['excel' => "Baris {$line}: ".$exception->validator->errors()->first()]);
@@ -169,9 +183,28 @@ class AcademicMasterController extends Controller
             abort_if($write && ! isset($definition['prodi']), 403);
         }
 
-        if ($master === 'matakuliah') {
-            [$programs, $definition['program_aliases']] = $this->access->coursePrograms($allPrograms, $programs);
+        if (in_array($master, ['matakuliah', 'peminatan', 'dosen'], true)) {
+            [$programs, $definition['program_aliases']] = $this->access->diktiPrograms($allPrograms, $programs);
             abort_if(! $kabag && $programs->isEmpty(), 403, 'Kode DIKTI prodi Anda belum dikonfigurasi.');
+        }
+
+        if ($master === 'dosen') {
+            // Only map legacy names when they identify a single registered DIKTI code.
+            $definition['legacy_names'] = $allPrograms->groupBy(
+                fn ($p) => trim($p->nmprodi).' ('.trim($p->jenjang).')'
+            )->map(fn ($group) => $group->pluck('kode_dikti')->uniqueStrict())
+                ->filter(fn ($codes) => $codes->count() === 1 && filled($codes->first()))
+                ->map(fn ($codes) => (string) $codes->first())->all();
+        }
+
+        if ($master === 'jenis-matakuliah' && ! DB::connection()->getSchemaBuilder()->hasColumns('jenis_mk', ['created_at', 'updated_at'])) {
+            $definition['timestamps'] = false;
+        }
+
+        if ($master === 'mahasiswa' && DB::connection()->getSchemaBuilder()->hasTable('jenis_kelamin')) {
+            // The legacy mahasiswa.jnskel enum supports only L and P.
+            $labels = DB::table('jenis_kelamin')->whereIn('id', ['L', 'P'])->pluck('nmjk', 'id')->filter();
+            $definition['fields']['jnskel'][2] = $labels->all() + $definition['fields']['jnskel'][2];
         }
 
         if ($master === 'atribut-transkrip') {
@@ -186,6 +219,14 @@ class AcademicMasterController extends Controller
             );
         }
 
+        if ($master === 'peminatan' || isset($definition['peminatan_field'])) {
+            $hasDikti = DB::connection()->getSchemaBuilder()->hasColumn('peminatan', 'kode_dikti');
+            abort_if($master === 'peminatan' && ! $hasDikti, 503, 'Pengaturan kode DIKTI peminatan belum siap.');
+            if (! $hasDikti) {
+                unset($definition['fields'][$definition['peminatan_field']]);
+            }
+        }
+
         if ($master === 'mahasiswa' && ! DB::connection()->getSchemaBuilder()->hasTable('agama')) {
             unset($definition['fields']['agama_id']);
         }
@@ -193,11 +234,19 @@ class AcademicMasterController extends Controller
         return [$definition, $programs, $kabag];
     }
 
+    private function programValues(array $definition, array $codes): array
+    {
+        $names = array_keys(array_intersect($definition['legacy_names'] ?? [], $codes));
+
+        return [...$codes, ...$names];
+    }
+
     private function query(array $definition, Collection $programs, bool $kabag): Builder
     {
         $query = DB::table($definition['table']);
         if (! $kabag && isset($definition['prodi'])) {
-            $query->whereIn($definition['prodi'], $programs->keys()->map(fn ($key) => (string) $key)->all());
+            $codes = $programs->keys()->map(fn ($key) => (string) $key)->all();
+            $query->whereIn($definition['prodi'], $this->programValues($definition, $codes));
         }
 
         return $query;
@@ -216,15 +265,74 @@ class AcademicMasterController extends Controller
     private function form(string $master, array $definition, Collection $programs, ?object $row = null, bool $changeProgram = false): View
     {
         $lookups = [];
+        $peminatanScopes = null;
         foreach ($definition['fields'] as $field => $details) {
             if (isset($details[2]) && is_string($details[2]) && str_contains($details[2], ':')) {
                 [$table, $label] = explode(':', $details[2]);
+                if ($field === ($definition['peminatan_field'] ?? null)) {
+                    [$lookups[$field], $peminatanScopes] = $this->peminatanOptions($definition, $programs, $row);
+                    continue;
+                }
                 $lookups[$field] = DB::table($table)->orderBy('id')->get(['id', $label])
                     ->mapWithKeys(fn ($entry) => [$entry->id => $entry->id.' — '.$entry->{$label}]);
             }
         }
 
-        return view('master.form', compact('master', 'definition', 'programs', 'row', 'lookups', 'changeProgram'));
+        return view('master.form', compact('master', 'definition', 'programs', 'row', 'lookups', 'changeProgram', 'peminatanScopes'));
+    }
+
+    private function peminatanOptions(array $definition, Collection $programs, ?object $row): array
+    {
+        $field = $definition['peminatan_field'];
+        $codes = $programs->pluck('kode_dikti')->filter(fn ($code) => filled($code))->unique();
+        if ($row) {
+            $program = $programs->get($row->{$definition['prodi']});
+            $codes = collect([$program?->kode_dikti])->filter(fn ($code) => filled($code));
+        }
+        $query = DB::table('peminatan')->whereIn('kode_dikti', $codes->all());
+        $entries = $query->orderBy('kode_dikti')->orderBy('kurikulum')->orderBy('nama_peminatan')
+            ->get(['id', 'nama_peminatan', 'kode_dikti', 'kurikulum']);
+        $options = $entries->mapWithKeys(fn ($entry) => [$entry->id => $entry->nama_peminatan.' ('.$entry->kode_dikti.' · '.$entry->kurikulum.')']);
+        $scopes = $entries->mapWithKeys(fn ($entry) => [$entry->id => [
+            'dikti' => (string) $entry->kode_dikti,
+            'curriculum' => (string) $entry->kurikulum,
+        ]]);
+
+        if ($row && filled($row->{$field}) && ! $options->has($row->{$field})) {
+            $options->put($row->{$field}, 'Peminatan lama (ID '.$row->{$field}.')');
+        }
+
+        return [$options, $scopes];
+    }
+
+    private function validatePeminatan(array $definition, array $data, ?object $row = null): void
+    {
+        $field = $definition['peminatan_field'] ?? null;
+        if (! $field || ! isset($definition['fields'][$field])) {
+            return;
+        }
+
+        $curriculum = $definition['peminatan_curriculum'];
+        $old = (array) $row;
+        $merged = $data + $old;
+        $id = $merged[$field] ?? null;
+        if (! filled($id)) {
+            return;
+        }
+        if ($row && (string) $id === (string) ($old[$field] ?? '') &&
+            (string) ($merged[$definition['prodi']] ?? '') === (string) ($old[$definition['prodi']] ?? '') &&
+            (string) ($merged[$curriculum] ?? '') === (string) ($old[$curriculum] ?? '')) {
+            return;
+        }
+
+        $dikti = $merged[$definition['dikti'] ?? $definition['prodi']] ?? null;
+        $query = DB::table('peminatan')->where('id', $id)->where('kode_dikti', $dikti);
+        if (filled($merged[$curriculum] ?? null)) {
+            $query->where('kurikulum', $merged[$curriculum]);
+        }
+        if (! filled($dikti) || ! $query->exists()) {
+            throw ValidationException::withMessages([$field => 'Peminatan harus sesuai dengan prodi dan kurikulum.']);
+        }
     }
 
     private function rules(array $definition, bool $editing = false): array
@@ -269,8 +377,11 @@ class AcademicMasterController extends Controller
     private function insert(array $definition, array $data): void
     {
         $this->checkDuplicate($definition, $data);
-        [$created, $updated] = $definition['timestamps'] ?? ['created_at', 'updated_at'];
-        DB::table($definition['table'])->insert($data + [$created => now(), $updated => now()]);
+        if (($definition['timestamps'] ?? true) !== false) {
+            [$created, $updated] = $definition['timestamps'] ?? ['created_at', 'updated_at'];
+            $data += [$created => now(), $updated => now()];
+        }
+        DB::table($definition['table'])->insert($data);
     }
 
     private function checkDuplicate(array $definition, array $data, ?string $record = null): void
@@ -279,7 +390,16 @@ class AcademicMasterController extends Controller
         if ($identity === []) {
             return;
         }
-        $query = DB::table($definition['table'])->where(array_intersect_key($data, array_flip($identity)));
+        $query = DB::table($definition['table']);
+        if ($definition['table'] === 'dosen') {
+            if (! filled($data['nidn'] ?? null)) {
+                return;
+            }
+            $code = $definition['legacy_names'][$data['prodi']] ?? $data['prodi'];
+            $query->where('nidn', $data['nidn'])->whereIn('prodi', $this->programValues($definition, [$code]));
+        } else {
+            $query->where(array_intersect_key($data, array_flip($identity)));
+        }
         if ($record !== null) {
             $query->where($definition['key'], '<>', $record);
         }

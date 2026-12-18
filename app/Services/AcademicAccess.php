@@ -61,7 +61,7 @@ class AcademicAccess
         })->keyBy('id');
     }
 
-    public function coursePrograms(Collection $programs, Collection $allowed): array
+    public function diktiPrograms(Collection $programs, Collection $allowed): array
     {
         $registered = $programs->filter(fn ($program) => filled($program->kode_dikti));
         $aliases = $registered->mapWithKeys(fn ($program) => [$program->id => (string) $program->kode_dikti])->all();

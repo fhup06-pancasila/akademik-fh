@@ -4,6 +4,7 @@ return [
     'mahasiswa' => [
         'title' => 'Mahasiswa', 'table' => 'mahasiswa', 'key' => 'id',
         'prodi' => 'prodi_id', 'dikti' => 'kode_dikti', 'identity' => ['nim'], 'excel' => true,
+        'peminatan_field' => 'peminatan_id', 'peminatan_curriculum' => 'thnkurikulum',
         'search' => ['nim', 'nama_mhs'], 'columns' => ['nim', 'nama_mhs', 'prodi_id', 'tamasuk', 'thnkurikulum'],
         'fields' => [
             'nim' => ['NIM', 'required|string|max:20'],
@@ -28,6 +29,59 @@ return [
             'alamat' => ['Alamat', 'nullable|string|max:2000', 'textarea'],
         ],
     ],
+    'dosen' => [
+        'title' => 'Dosen', 'table' => 'dosen', 'key' => 'seq_id', 'timestamps' => false,
+        'prodi' => 'prodi', 'prodi_length' => 5, 'editable_prodi' => true,
+        'identity' => ['prodi', 'nidn'],
+        'search' => ['npd', 'nidn', 'nama'],
+        'columns' => ['npd', 'nidn', 'nama', 'prodi', 'jabatan_akademik', 'keterangan'],
+        'fields' => [
+            'npd' => ['NPD', 'nullable|string|max:10'],
+            'nidn' => ['NIDN', 'nullable|string|max:20'],
+            'nama' => ['Nama dosen', 'required|string|max:100'],
+            'pendidikan_magister' => ['Pendidikan magister', 'required|string|max:255'],
+            'pendidikan_doktor' => ['Pendidikan doktor', 'required|string|max:255'],
+            'bidang_keahlian' => ['Bidang keahlian', 'nullable|string|max:255'],
+            'status_dosen' => ['Status dosen', 'required|string|max:50'],
+            'kesesuaian_kompetensi_inti_ps' => ['Kesesuaian kompetensi inti prodi', 'required|in:YA,TIDAK', ['YA' => 'YA', 'TIDAK' => 'TIDAK']],
+            'jabatan_akademik' => ['Jabatan akademik', 'required|in:TENAGA PENGAJAR,LEKTOR,ASISTEN AHLI,LEKTOR KEPALA,GURU BESAR', ['TENAGA PENGAJAR' => 'TENAGA PENGAJAR', 'LEKTOR' => 'LEKTOR', 'ASISTEN AHLI' => 'ASISTEN AHLI', 'LEKTOR KEPALA' => 'LEKTOR KEPALA', 'GURU BESAR' => 'GURU BESAR']],
+            'sertifikasi_profesional' => ['Sertifikasi profesional', 'required|string|max:255'],
+            'sertifikasi_kompetensi' => ['Sertifikasi kompetensi', 'required|string|max:255'],
+            'matakuliah_diampu' => ['Mata kuliah yang diampu', 'required|string|max:255'],
+            'pendidikan_tertinggi' => ['Pendidikan tertinggi', 'required|in:S1,S2,S3', ['S1' => 'S1', 'S2' => 'S2', 'S3' => 'S3']],
+            'matakuliah_diampu_ps_lain' => ['Mata kuliah di prodi lain', 'required|string|max:255'],
+            'kesesuaian_bidang_keahlian' => ['Kesesuaian bidang keahlian', 'required|in:YA,TIDAK', ['YA' => 'YA', 'TIDAK' => 'TIDAK']],
+            'status' => ['Status kepegawaian', 'required|in:TETAP,TIDAK TETAP', ['TETAP' => 'TETAP', 'TIDAK TETAP' => 'TIDAK TETAP']],
+            'keterangan' => ['Keterangan', 'nullable|in:AKTIF,TIDAK AKTIF,TUGAS BELAJAR,PURNABAKTI,MENINGGAL', ['AKTIF' => 'AKTIF', 'TIDAK AKTIF' => 'TIDAK AKTIF', 'TUGAS BELAJAR' => 'TUGAS BELAJAR', 'PURNABAKTI' => 'PURNABAKTI', 'MENINGGAL' => 'MENINGGAL']],
+            'status_forlap' => ['Status Forlap', 'nullable|in:YA,TIDAK', ['YA' => 'YA', 'TIDAK' => 'TIDAK']],
+            'sertifikasi' => ['Sertifikasi', 'required|in:YA,TIDAK', ['YA' => 'YA', 'TIDAK' => 'TIDAK']],
+            'doc' => ['Dokumen (nama berkas)', 'required|string|max:200'],
+        ],
+    ],
+    'agama' => [
+        'title' => 'Agama', 'table' => 'agama', 'key' => 'id', 'timestamps' => false,
+        'search' => ['nmagama'], 'columns' => ['id', 'nmagama'], 'column_labels' => ['id' => 'ID'],
+        'fields' => [
+            'nmagama' => ['Nama agama', 'required|string|max:50'],
+        ],
+    ],
+    'jenis-kelamin' => [
+        'title' => 'Jenis Kelamin', 'table' => 'jenis_kelamin', 'key' => 'id', 'assigned_key' => true,
+        'timestamps' => false, 'search' => ['id', 'nmjk'], 'columns' => ['id', 'nmjk'],
+        'fields' => [
+            'id' => ['Kode jenis kelamin', 'required|alpha_num:ascii|size:1'],
+            'nmjk' => ['Nama jenis kelamin', 'required|string|max:50'],
+        ],
+    ],
+    'predikat-kelulusan' => [
+        'title' => 'Predikat Kelulusan', 'table' => 'predikat_kelulusan', 'key' => 'id', 'timestamps' => false,
+        'search' => ['nama_predikat', 'nama_predikat_eng'], 'columns' => ['id', 'nama_predikat', 'nama_predikat_eng'],
+        'column_labels' => ['id' => 'ID'],
+        'fields' => [
+            'nama_predikat' => ['Nama predikat', 'required|string|max:30'],
+            'nama_predikat_eng' => ['Nama dalam bahasa Inggris', 'nullable|string|max:50'],
+        ],
+    ],
     'jenis-matakuliah' => [
         'title' => 'Jenis Mata Kuliah', 'table' => 'jenis_mk', 'key' => 'id', 'assigned_key' => true,
         'search' => ['id', 'nmjenis_mk'], 'columns' => ['id', 'nmjenis_mk', 'coursetypename', 'nourut'],
@@ -42,6 +96,7 @@ return [
         'title' => 'Mata Kuliah', 'table' => 'mata_kuliah', 'key' => 'idmk',
         'prodi' => 'kdpst_dikti', 'legacy_prodi' => 'kd_prodi', 'prodi_length' => 5,
         'identity' => ['kdpst_dikti', 'kurikulum', 'kd_mk'], 'excel' => true,
+        'peminatan_field' => 'idkonsen', 'peminatan_curriculum' => 'kurikulum',
         'timestamps' => ['tgl_insert', 'tgl_update'],
         'search' => ['kd_mk', 'nama_mk', 'kurikulum'], 'columns' => ['kd_mk', 'nama_mk', 'kdpst_dikti', 'kurikulum', 'sks', 'smt', 'aktif'],
         'fields' => [
@@ -75,11 +130,14 @@ return [
     ],
     'peminatan' => [
         'title' => 'Peminatan', 'table' => 'peminatan', 'key' => 'id',
-        'search' => ['nama_peminatan', 'kurikulum'], 'columns' => ['nama_peminatan', 'english_peminatan', 'nama_lain_peminatan', 'kurikulum'],
+        'prodi' => 'kode_dikti', 'prodi_length' => 5, 'editable_prodi' => true,
+        'identity' => ['kode_dikti', 'kurikulum', 'nama_peminatan'],
+        'search' => ['nama_peminatan', 'english_peminatan', 'kurikulum', 'kode_dikti'],
+        'columns' => ['id', 'nama_peminatan', 'english_peminatan', 'kurikulum', 'kode_dikti'],
+        'column_labels' => ['id' => 'ID', 'kode_dikti' => 'Program studi (DIKTI)'],
         'fields' => [
             'nama_peminatan' => ['Nama peminatan', 'required|string|max:30'],
             'english_peminatan' => ['Nama dalam bahasa Inggris', 'nullable|string|max:30'],
-            'nama_lain_peminatan' => ['Nama lain', 'nullable|string|max:10'],
             'kurikulum' => ['Kurikulum', 'required|string|max:5'],
         ],
     ],

@@ -61,7 +61,13 @@ class AcademicMasterTest extends TestCase
         Schema::create('peminatan', function (Blueprint $table) {
             $table->id();
             $table->string('nama_peminatan');
+            $table->string('english_peminatan')->nullable();
+            $table->string('nama_lain_peminatan')->nullable();
+            $table->string('kurikulum', 5);
+            $table->timestamps();
         });
+        DB::table('peminatan')->insert(['nama_peminatan' => 'Peminatan arsip', 'nama_lain_peminatan' => 'Arsip', 'kurikulum' => '2025']);
+        (require database_path('migrations/2026_12_18_000003_add_kode_dikti_to_peminatan.php'))->up();
         Schema::create('mata_kuliah', function (Blueprint $table) {
             $table->id('idmk');
             $table->string('kd_prodi');
@@ -111,6 +117,62 @@ class AcademicMasterTest extends TestCase
             ['nim' => '001', 'nama_mhs' => 'Mahasiswa Prodi A', 'prodi_id' => '30'],
             ['nim' => '002', 'nama_mhs' => 'Mahasiswa Prodi B', 'prodi_id' => '31'],
         ]);
+    }
+
+    public function test_reference_tables_preserve_existing_rows_and_support_forms_without_timestamps(): void
+    {
+        $migration = require database_path('migrations/2026_12_18_000004_create_academic_reference_tables.php');
+        Schema::drop('jenis_mk');
+        $migration->up();
+        $this->actingAs($this->academicUser('kabag'));
+        foreach ([
+            'jenis-matakuliah' => ['A', ['id' => 'A', 'nmjenis_mk' => 'Wajib']],
+            'agama' => [1, ['nmagama' => 'Agama contoh']],
+            'jenis-kelamin' => ['L', ['id' => 'L', 'nmjk' => 'Label L']],
+            'predikat-kelulusan' => [1, ['nama_predikat' => 'Memuaskan', 'nama_predikat_eng' => 'Satisfactory']],
+        ] as $master => [$id, $data]) {
+            $url = '/master/'.$master;
+            $this->get($url.'/tambah')->assertOk();
+            $this->post($url, $data)->assertRedirect($url);
+            $this->get($url)->assertOk();
+            $this->get("$url/$id/edit")->assertOk();
+            $this->put("$url/$id", $data)->assertRedirect($url);
+            $migration->up();
+            $this->assertDatabaseHas(config("academic-master.$master.table"), $data);
+        }
+        $this->get('/master/mahasiswa/tambah')->assertOk()->assertSee('Agama contoh')->assertSee('Label L')->assertSee('Perempuan');
+        $this->get('/master/matakuliah/tambah')->assertOk()->assertSee('Wajib');
+        $this->actingAs($this->academicUser('staff'));
+        DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '30']);
+        $this->get('/master/agama')->assertOk();
+        $this->put('/master/agama/1', ['nmagama' => 'Ganti'])->assertForbidden();
+    }
+
+    public function test_lecturer_access_matches_registered_dikti_and_legacy_names(): void
+    {
+        (require database_path('migrations/2026_12_18_000004_create_academic_reference_tables.php'))->up();
+        $data = [
+            'nama' => 'Dosen contoh', 'nidn' => '0001', 'pendidikan_magister' => 'MH',
+            'pendidikan_doktor' => 'Dr', 'status_dosen' => 'Aktif', 'kesesuaian_kompetensi_inti_ps' => 'YA',
+            'jabatan_akademik' => 'LEKTOR', 'sertifikasi_profesional' => 'A', 'sertifikasi_kompetensi' => 'B',
+            'matakuliah_diampu' => 'Hukum', 'pendidikan_tertinggi' => 'S3', 'matakuliah_diampu_ps_lain' => '-',
+            'kesesuaian_bidang_keahlian' => 'YA', 'status' => 'TETAP', 'sertifikasi' => 'YA', 'doc' => 'cv.pdf',
+        ];
+        DB::table('dosen')->insert(['prodi' => 'Ilmu Hukum (S1)'] + $data);
+        DB::table('dosen')->insert(['prodi' => 'Hukum ( S3 )', 'nama' => 'Dosen luar'] + $data);
+        $this->actingAs($this->academicUser('staff'));
+        DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '31']);
+        $this->get('/master/dosen?prodi=30')->assertOk()->assertSee('Dosen contoh')->assertDontSee('Dosen luar');
+        $this->get('/master/dosen/1/edit')->assertOk()->assertSee('74201');
+        $this->get('/master/dosen/2/edit')->assertNotFound();
+        $this->put('/master/dosen/2', $data)->assertNotFound();
+        $this->post('/master/dosen', ['prodi' => '74201'] + $data)->assertSessionHasErrors('nidn');
+        $this->post('/master/dosen', ['prodi' => '32'] + $data)->assertSessionHasErrors('prodi');
+        $this->post('/master/dosen', ['prodi' => '31', 'status' => 'LAIN'] + $data)->assertSessionHasErrors('status');
+        $this->post('/master/dosen', ['prodi' => '31', 'nidn' => '0002'] + $data)->assertRedirect('/master/dosen');
+        $this->assertDatabaseHas('dosen', ['nidn' => '0002', 'prodi' => '74201']);
+        $this->put('/master/dosen/1', ['nama' => 'Dosen revisi'] + $data)->assertRedirect('/master/dosen');
+        $this->assertDatabaseHas('dosen', ['nama' => 'Dosen revisi', 'prodi' => 'Ilmu Hukum (S1)']);
     }
 
     protected function tearDown(): void
@@ -350,6 +412,78 @@ class AcademicMasterTest extends TestCase
         ])->assertRedirect($path)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('mata_kuliah', ['kd_mk' => 'H04', 'kdpst_dikti' => '74201', 'kurikulum' => '2027']);
         $this->assertDatabaseCount('mata_kuliah', 2);
+    }
+
+    public function test_peminatan_is_shared_by_dikti_and_distinct_by_curriculum(): void
+    {
+        DB::table('program_studi')->insert(['id' => '32', 'nmprodi' => 'Magister Hukum', 'jenjang' => 'S2', 'kode_dikti' => '74101']);
+        $this->actingAs($this->academicUser('kabag'));
+        $path = '/master/peminatan';
+
+        $this->get($path)->assertOk()->assertSee('Belum dipetakan')->assertDontSee('Impor Excel');
+        $this->put($path.'/1', ['nama_peminatan' => 'Peminatan arsip', 'kurikulum' => '2025', 'prodi' => '31'])->assertRedirect($path);
+        $this->assertDatabaseHas('peminatan', ['id' => 1, 'kode_dikti' => '74201', 'nama_lain_peminatan' => 'Arsip']);
+
+        $entry = ['nama_peminatan' => 'Hukum Pidana', 'english_peminatan' => 'Criminal Law', 'kurikulum' => '2026'];
+        $this->post($path, $entry + ['prodi' => '30'])->assertRedirect($path)->assertSessionHasNoErrors();
+        $this->post($path, $entry + ['prodi' => '31'])->assertSessionHasErrors('nama_peminatan');
+        $this->post($path, $entry + ['prodi' => '74101'])->assertRedirect($path);
+        $this->get($path.'?prodi=74201')->assertOk()->assertSee('Peminatan arsip');
+
+        DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '31']);
+        $this->actingAs($this->academicUser('staff'));
+        $this->get($path)->assertOk()->assertSee('74201 · S1 Ilmu Hukum')->assertDontSee('Magister Hukum');
+        $this->get($path.'?prodi=74101')->assertForbidden();
+        $this->get($path.'/3/edit')->assertNotFound();
+        $this->put($path.'/2', ['nama_peminatan' => 'Pidana baru', 'kurikulum' => '2026', 'prodi' => '74101'])->assertRedirect($path);
+        $this->assertDatabaseHas('peminatan', ['id' => 2, 'kode_dikti' => '74201', 'nama_peminatan' => 'Pidana baru']);
+    }
+
+    public function test_student_and_course_concentrations_use_their_dikti_and_curriculum(): void
+    {
+        DB::table('program_studi')->insert(['id' => '32', 'nmprodi' => 'Magister Hukum', 'jenjang' => 'S2', 'kode_dikti' => '74101']);
+        DB::table('peminatan')->insert([
+            ['kode_dikti' => '74201', 'kurikulum' => '2026', 'nama_peminatan' => 'Peminatan S1'],
+            ['kode_dikti' => '74101', 'kurikulum' => '2026', 'nama_peminatan' => 'Peminatan S2'],
+            ['kode_dikti' => '74201', 'kurikulum' => '2025', 'nama_peminatan' => 'Peminatan tahun lama'],
+        ]);
+        DB::table('akademik_akses_prodi')->insert(['user_id' => 1, 'prodi_id' => '31']);
+        $this->actingAs($this->academicUser('staff'));
+
+        $this->get('/master/mahasiswa/tambah')->assertOk()
+            ->assertSee('Peminatan S1')->assertDontSee('Peminatan S2')->assertDontSee('Peminatan arsip');
+        $this->get('/master/matakuliah/tambah')->assertOk()->assertSee('Peminatan S1')->assertDontSee('Peminatan S2');
+
+        $student = ['prodi' => '31', 'nim' => '011', 'nama_mhs' => 'Mahasiswa baru', 'thnkurikulum' => '2026'];
+        $this->post('/master/mahasiswa', $student + ['peminatan_id' => 3])->assertSessionHasErrors('peminatan_id');
+        $this->post('/master/mahasiswa', $student + ['peminatan_id' => 4])->assertSessionHasErrors('peminatan_id');
+        $this->post('/master/mahasiswa', $student + ['peminatan_id' => 2])->assertRedirect('/master/mahasiswa')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('mahasiswa', ['nim' => '011', 'peminatan_id' => 2, 'kode_dikti' => '74201']);
+
+        $course = ['prodi' => '74201', 'kd_mk' => 'H05', 'nama_mk' => 'Mata Kuliah Peminatan', 'sks' => 2, 'kurikulum' => '2026'];
+        $this->post('/master/matakuliah', $course + ['idkonsen' => 3])->assertSessionHasErrors('idkonsen');
+        $this->post('/master/matakuliah', $course + ['idkonsen' => 2])->assertRedirect('/master/matakuliah')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('mata_kuliah', ['kd_mk' => 'H05', 'idkonsen' => 2]);
+
+        $this->post('/master/matakuliah/impor', ['prodi' => '74201', 'kurikulum' => '2026', 'excel' => $this->excel([
+            ['kd_mk', 'nama_mk', 'sks', 'idkonsen'], ['H06', 'Diizinkan', 2, 2], ['H07', 'Ditolak', 2, 3],
+        ])])->assertSessionHasErrors('excel');
+        $this->assertDatabaseMissing('mata_kuliah', ['kd_mk' => 'H06']);
+
+        DB::table('mahasiswa')->where('id', 2)->update(['peminatan_id' => 1]);
+        $this->get('/master/mahasiswa/2/edit')->assertOk()->assertSee('Peminatan lama (ID 1)');
+        $this->put('/master/mahasiswa/2', ['nim' => '002', 'nama_mhs' => 'Data lama diperbarui', 'peminatan_id' => 1])
+            ->assertRedirect('/master/mahasiswa')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('mahasiswa', ['id' => 2, 'peminatan_id' => 1]);
+    }
+
+    public function test_missing_peminatan_migration_does_not_break_student_or_course_forms(): void
+    {
+        (require database_path('migrations/2026_12_18_000003_add_kode_dikti_to_peminatan.php'))->down();
+        $this->actingAs($this->academicUser('kabag'));
+        $this->get('/master/peminatan')->assertServiceUnavailable();
+        $this->get('/master/mahasiswa/tambah')->assertOk()->assertDontSee('name="peminatan_id"', false);
+        $this->get('/master/matakuliah/tambah')->assertOk()->assertDontSee('name="idkonsen"', false);
     }
 
     private function academicUser(string $role): User

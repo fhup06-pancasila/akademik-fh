@@ -65,7 +65,7 @@
                     <thead>
                         <tr>
                             @foreach ($definition['columns'] as $column)
-                                <th scope="col">{{ $definition['fields'][$column][0] ?? 'Prodi' }}</th>
+                                <th scope="col">{{ $definition['column_labels'][$column] ?? $definition['fields'][$column][0] ?? 'Prodi' }}</th>
                             @endforeach
                             @if ($canWrite)<th scope="col">Aksi</th>@endif
                         </tr>
@@ -77,7 +77,7 @@
                                     @php($value = $row->{$column})
                                     <td>
                                         @if ($column === ($definition['prodi'] ?? null))
-                                            {{ $value !== null && $value !== '' ? ($programs->get($value)?->label ?? ($value.' · Prodi tidak terdaftar')) : 'Belum dipetakan' }}
+                                            {{ $value !== null && $value !== '' ? ($programs->get($definition['legacy_names'][$value] ?? $value)?->label ?? ($value.' · Prodi tidak terdaftar')) : 'Belum dipetakan' }}
                                         @elseif (is_array($definition['fields'][$column][2] ?? null))
                                             {{ $definition['fields'][$column][2][$value] ?? '—' }}
                                         @else
